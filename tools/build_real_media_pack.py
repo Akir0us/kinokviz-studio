@@ -199,6 +199,7 @@ def build_real_map(saved: dict[str, str]) -> dict:
         ("6+:1:3", "frame_winnie.jpg"),
         ("6+:2:4", "frame_toy_story.jpg"),
         ("6+:4:4", "frame_sonic.jpg"),
+        ("6+:5:4", "frame_inside_out_2.jpg"),
         ("12+:2:0", "frame_squid_game.jpg"),
         ("12+:2:1", "frame_wednesday.jpg"),
         ("12+:2:3", "frame_shawshank.jpg"),
