@@ -26,7 +26,11 @@ def apply_patches(pack: dict, patches: dict[tuple[int, int], dict]) -> int:
     count = 0
     for (ci, qi), upd in patches.items():
         qobj = pack["categories"][ci]["questions"][qi]
-        qobj.update(upd)
+        for k, v in upd.items():
+            if v is None:
+                qobj.pop(k, None)
+            else:
+                qobj[k] = v
         count += 1
     return count
 

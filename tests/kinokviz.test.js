@@ -700,3 +700,20 @@ test("Двухслойный медиа-резолвер (assets/media_real + ф
     }
   }
 });
+
+
+test("Анти-спойлер проверка в 6+ и 12+: карточки цитат и ребусов не выдают ответ в подсказке", () => {
+  for (const pid of ["6+", "12+"]) {
+    for (const cat of DATA.packs[pid].categories) {
+      for (const q of cat.questions) {
+        if (q.media && q.media.type === "quote" && q.media.context) {
+          const ctxLow = q.media.context.toLowerCase();
+          const tokens = (q.a.toLowerCase().match(/[а-яёa-z]{5,}/g) || []);
+          for (const tok of tokens) {
+            assert.equal(ctxLow.includes(tok), false, `[${pid}] Спойлер "${tok}" в context "${q.media.context}" для ответа "${q.a}"`);
+          }
+        }
+      }
+    }
+  }
+});
