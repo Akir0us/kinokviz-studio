@@ -209,13 +209,14 @@ test("Все 4 кино-стиля, режим без кнопок, визуал
 
   for (const asset of [
     "theme_calm.jpg", "theme_studio.jpg", "theme_neon.jpg", "theme_noir.jpg",
-    "poster_calm_kids.jpg", "poster_magic_cinema.jpg", "poster_filmstrip_studio.jpg", "kinokviz.ico"
+    "poster_calm_kids.jpg", "poster_magic_cinema.jpg", "poster_filmstrip_studio.jpg", "poster_noir_vhs.jpg", "kinokviz.ico"
   ]) {
     assert.equal(fs.existsSync(path.join(KINOKVIZ_ROOT, "assets", asset)), true, `Отсутствует ассет ${asset}`);
   }
   for (const rel of [
     "КИНОКВИЗ.exe", "Запустить_КИНОКВИЗ.bat", "ЛЕЧЕНИЕ_КИНОКВИЗ.bat", ".gitignore",
-    "server.js", "index.html", "projector.html", "doctor.html", "launcher/Program.cs"
+    "server.js", "kinokviz_mac_server.py", "ЗАПУСК_ДЛЯ_MAC.command", "КАК_ЗАПУСТИТЬ.txt",
+    "index.html", "projector.html", "doctor.html", "launcher/Program.cs"
   ]) {
     assert.equal(fs.existsSync(path.join(KINOKVIZ_ROOT, rel)), true, `Отсутствует обязательный файл ${rel}`);
   }
@@ -249,10 +250,14 @@ test("DOM-контракт Пульта (index.html + app.js), Проектор�
     assert.equal(pHtml.includes(`id="${id}"`), true, `В projector.html не найден id="${id}"`);
   }
   assert.equal(pHtml.includes(`id="proj-podium-winner-banner"`), true, "В projector.html отсутствует id=\"proj-podium-winner-banner\"");
-  // Ensure 12+ (2,1) Вещь, (2,3) Шоушенк, (3,1) Тревожность have NO mismatched silhouette attachments
-  for (const [ci, qi, label] of [[2, 1, "Вещь"], [2, 3, "Шоушенк"], [3, 1, "Тревожность"]]) {
+  // Ensure 12+ (2,1) Вещь, (2,3) Шоушенк, (3,1) Тревожность use dedicated matching visuals (never stale mismatched silhouettes)
+  for (const [ci, qi, expectedSrc] of [
+    [2, 1, "assets/media/gif_thing_hand.gif"],
+    [2, 3, "assets/media/img_imdb_stars.svg"],
+    [3, 1, "assets/media/img_inside_out_console.svg"]
+  ]) {
     const qObj = DATA.packs["12+"].categories[ci].questions[qi];
-    assert.equal(qObj.media, undefined, `В 12+ (${ci},${qi}) ${label} не должно быть старой чужой картинки/тени`);
+    assert.ok(qObj.media && qObj.media.src === expectedSrc, `В 12+ (${ci},${qi}) ожидалось ${expectedSrc}`);
   }
   const splashSection = pHtml.match(/<section[^>]*id="slide-splash"[\s\S]*?<\/section>/);
   const rulesSection = pHtml.match(/<section[^>]*id="slide-rules"[\s\S]*?<\/section>/);
@@ -723,5 +728,51 @@ test("Анти-спойлер проверка в 6+ и 12+: карточки ц
         }
       }
     }
+  }
+});
+
+test("Смена возраста автоматически переключает тему/заставку, 6+/12+ = 30/30 визуалов, и Mac-сервер работает автономно", async () => {
+  const st = ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
+  ENG.setTheme(st, "calm");
+  ENG.selectPack(st, DATA, "12+");
+  assert.equal(st.theme, "neon");
+  ENG.selectPack(st, DATA, "21+");
+  assert.equal(st.theme, "studio");
+  ENG.selectPack(st, DATA, "35+");
+  assert.equal(st.theme, "noir");
+  ENG.selectPack(st, DATA, "6+");
+  assert.equal(st.theme, "calm");
+
+  for (const pid of ["6+", "12+"]) {
+    const cnt = DATA.packs[pid].categories.reduce((acc, c) => acc + c.questions.filter((q) => q.media && q.media.type).length, 0);
+    assert.equal(cnt, 30, `В ${pid} все 30 вопросов должны иметь медиа/карточки`);
+  }
+
+  const macCmd = fs.readFileSync(path.join(KINOKVIZ_ROOT, "ЗАПУСК_ДЛЯ_MAC.command"), "utf8");
+  assert.equal(macCmd.includes("\r\n"), false, "ЗАПУСК_ДЛЯ_MAC.command должен быть с LF (\\n) без CRLF");
+
+  const dry = execFileSync("python", [path.join(KINOKVIZ_ROOT, "kinokviz_mac_server.py"), "--root", KINOKVIZ_ROOT, "--dry-run"], { encoding: "utf8" });
+  const dryJson = JSON.parse(dry);
+  assert.equal(dryJson.ok, true);
+  assert.equal(dryJson.diagnose.ok, true);
+
+  const testPort = 18971;
+  const pyProc = spawn("python", [path.join(KINOKVIZ_ROOT, "kinokviz_mac_server.py"), "--root", KINOKVIZ_ROOT, "--port", String(testPort), "--no-launch"], {
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  try {
+    let health = null;
+    for (let i = 0; i < 30; i++) {
+      try {
+        const r = await httpJson(`http://127.0.0.1:${testPort}`, "/api/health");
+        if (r.status === 200 && r.json && r.json.ok) { health = r; break; }
+      } catch (_) {}
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    assert.ok(health && health.json && health.json.ok, "kinokviz_mac_server.py должен отвечать на /api/health");
+    const blocked = await httpJson(`http://127.0.0.1:${testPort}`, "/.runtime/settings.json");
+    assert.equal(blocked.status, 403);
+  } finally {
+    try { pyProc.kill(); } catch (_) {}
   }
 });

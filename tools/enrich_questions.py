@@ -103,6 +103,8 @@ def main() -> None:
     data = load_data()
     for pid, pmap in PATCHES_KIDS.items():
         apply_patches(data["packs"][pid], pmap)
+    for pid, pmap in PATCHES_ADULT.items():
+        apply_patches(data["packs"][pid], pmap)
     for pid in ("21+", "35+"):
         for c in data["packs"][pid]["categories"]:
             for q in c["questions"]:

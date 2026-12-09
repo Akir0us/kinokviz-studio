@@ -288,6 +288,34 @@ CHARACTERS.extend([
         '<circle cx="294" cy="148" r="18" fill="#fff"/><circle cx="346" cy="148" r="18" fill="#fff"/><circle cx="296" cy="148" r="7" fill="#451a03"/><circle cx="344" cy="148" r="7" fill="#451a03"/>'
         '<path d="M294 192 Q320 212 346 192" fill="none" stroke="#0f172a" stroke-width="4"/>'
     ),
+    (
+        "dracula",
+        "ГРАФ ДРАКУЛА",
+        "#ef4444",
+        '<path d="M238 192 L192 94 L274 128 L366 128 L448 94 L402 192 L424 312 L216 312 Z"/>'
+        '<polygon points="274,116 250,104 276,128"/><polygon points="366,116 390,104 364,128"/>'
+        '<path d="M284 96 Q290 54 320 50 Q350 54 356 96 L342 152 Q320 168 298 152 Z"/>',
+        '<path d="M238 192 L192 94 L274 128 L366 128 L448 94 L402 192 L424 312 L216 312 Z" fill="#0f172a" stroke="#ef4444" stroke-width="3"/>'
+        '<path d="M214 114 L276 142 L364 142 L426 114 L388 198 L252 198 Z" fill="#dc2626"/>'
+        '<path d="M288 188 L352 188 L368 312 L272 312 Z" fill="#1e293b"/>'
+        '<path d="M284 96 Q290 54 320 50 Q350 54 356 96 L342 152 Q320 168 298 152 Z" fill="#e2e8f0"/>'
+        '<path d="M284 92 Q320 76 356 92 L346 58 L320 78 L294 58 Z" fill="#0f172a"/>'
+        '<circle cx="308" cy="112" r="6" fill="#020617"/><circle cx="332" cy="112" r="6" fill="#020617"/>'
+        '<path d="M304 134 L336 134" stroke="#0f172a" stroke-width="3"/><polygon points="308,134 314,146 320,134" fill="#fff"/><polygon points="322,134 328,146 334,134" fill="#fff"/>'
+    ),
+    (
+        "wolf_song",
+        "ВОЛК («ЖИЛ-БЫЛ ПЁС»)",
+        "#94a3b8",
+        '<path d="M242 128 L256 76 L284 114 L318 112 L346 76 L354 126 Q388 138 396 156 L356 172 L364 308 L234 308 L242 204 Z"/>'
+        '<path d="M244 260 Q188 266 162 292 Q196 306 244 290 Z"/>',
+        '<path d="M244 260 Q188 266 162 292 Q196 306 244 290 Z" fill="#64748b"/>'
+        '<path d="M234 204 L364 204 L368 308 L230 308 Z" fill="#64748b"/>'
+        '<ellipse cx="300" cy="256" rx="34" ry="44" fill="#cbd5e1"/>'
+        '<path d="M242 128 L256 76 L284 114 L318 112 L346 76 L354 126 Q388 138 396 156 L356 172 L252 172 Z" fill="#475569"/>'
+        '<circle cx="332" cy="132" r="9" fill="#fef08a"/><circle cx="334" cy="132" r="4" fill="#0f172a"/>'
+        '<circle cx="392" cy="154" r="8" fill="#0f172a"/>'
+    ),
 ])
 
 

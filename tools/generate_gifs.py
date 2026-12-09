@@ -424,6 +424,98 @@ def make_solo_arise(out: Path) -> None:
     save_gif(out, frames, 65)
 
 
+def make_greenscreen_magic(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((14, 165, 68))
+        t = i / 18.0
+        bob = int(math.sin(t * math.pi * 4) * 6)
+        phase = i % 18
+        if phase < 9:
+            # Green screen studio with actor wearing a bright green hoodie
+            d.rectangle([60, 40, 900, 500], fill=(22, 195, 78), outline=(187, 247, 208), width=4)
+            # Torso in same chroma green fading out cleanly
+            col_body = (22, 180, 74) if phase < 4 else (22, 195, 78)
+            d.rounded_rectangle([395, 225 + bob, 565, 455 + bob], radius=36, fill=col_body, outline=(134, 239, 172), width=3 if phase < 6 else 1)
+        else:
+            # Space background magically keyed in! Body disappears -> floating head!
+            d.rectangle([60, 40, 900, 500], fill=(10, 14, 42), outline=(56, 189, 248), width=4)
+            for s in range(18):
+                sx = 100 + ((s * 97 + i * 19) % 760)
+                sy = 70 + ((s * 59) % 390)
+                d.ellipse([sx - 3, sy - 3, sx + 3, sy + 3], fill=(248, 250, 252))
+            d.ellipse([690, 90, 810, 210], fill=(245, 158, 11))
+            d.ellipse([398, 225 + bob, 562, 455 + bob], outline=(34, 211, 238), width=2)
+        # Head always visible & surprised eyes!
+        d.ellipse([425, 115 + bob, 535, 225 + bob], fill=(254, 215, 170), outline=(15, 23, 42), width=4)
+        d.arc([430, 108 + bob, 530, 165 + bob], 180, 360, fill=(69, 26, 3), width=18)
+        d.ellipse([452, 155 + bob, 470, 175 + bob], fill=(255, 255, 255))
+        d.ellipse([490, 155 + bob, 508, 175 + bob], fill=(255, 255, 255))
+        d.ellipse([458, 161 + bob, 466, 171 + bob], fill=(15, 23, 42))
+        d.ellipse([496, 161 + bob, 504, 171 + bob], fill=(15, 23, 42))
+        d.ellipse([468, 188 + bob, 492, 206 + bob], fill=(153, 27, 27))
+        frames.append(im)
+    save_gif(out, frames, 95)
+
+
+def make_mocap_suit(out: Path) -> None:
+    frames = []
+    for i in range(16):
+        im, d = new_frame((10, 15, 34))
+        t = i / 16.0
+        jump = int(abs(math.sin(t * math.pi * 2)) * 42)
+        arm = int(math.sin(t * math.pi * 4) * 28)
+        # Left: actor in tight suit covered with white ping-pong tracker balls
+        ax = 290
+        ay = 260 - jump
+        d.line([(ax, ay - 45), (ax, ay + 45)], fill=(30, 41, 59), width=36)
+        d.line([(ax, ay - 25), (ax - 55, ay - arm)], fill=(30, 41, 59), width=18)
+        d.line([(ax, ay - 25), (ax + 55, ay + arm)], fill=(30, 41, 59), width=18)
+        d.line([(ax - 12, ay + 45), (ax - 32, ay + 125)], fill=(30, 41, 59), width=20)
+        d.line([(ax + 12, ay + 45), (ax + 32, ay + 125)], fill=(30, 41, 59), width=20)
+        d.ellipse([ax - 32, ay - 108, ax + 32, ay - 44], fill=(254, 215, 170))
+        # White ping-pong tracking markers!
+        for mx, my in [(ax, ay - 35), (ax, ay + 10), (ax - 55, ay - arm), (ax + 55, ay + arm), (ax - 32, ay + 125), (ax + 32, ay + 125), (ax - 16, ay - 78), (ax + 16, ay - 78)]:
+            d.ellipse([mx - 8, my - 8, mx + 8, my + 8], fill=(248, 250, 252), outline=(56, 189, 248), width=2)
+        # Signal arrow
+        d.line([(405, 250), (545, 250)], fill=(56, 189, 248), width=6)
+        # Right: giant green CGI Hulk mirroring motion!
+        gx = 670
+        gy = 245 - jump
+        d.rounded_rectangle([gx - 68, gy - 70, gx + 68, gy + 55], radius=24, fill=(22, 163, 74), outline=(134, 239, 172), width=4)
+        d.line([(gx - 65, gy - 35), (gx - 120, gy - arm)], fill=(22, 163, 74), width=34)
+        d.line([(gx + 65, gy - 35), (gx + 120, gy + arm)], fill=(22, 163, 74), width=34)
+        d.line([(gx - 28, gy + 55), (gx - 42, gy + 145)], fill=(126, 34, 206), width=34)
+        d.line([(gx + 28, gy + 55), (gx + 42, gy + 145)], fill=(126, 34, 206), width=34)
+        d.ellipse([gx - 42, gy - 135, gx + 42, gy - 55], fill=(34, 197, 94), outline=(187, 247, 208), width=3)
+        frames.append(im)
+    save_gif(out, frames, 70)
+
+
+def make_thing_hand(out: Path) -> None:
+    frames = []
+    for i in range(16):
+        im, d = new_frame((14, 10, 28))
+        t = i / 16.0
+        cx = int(280 + math.sin(t * math.pi * 2) * 180)
+        bob = int(abs(math.cos(t * math.pi * 4)) * 12)
+        # Stone castle floor line
+        d.rectangle([0, 390, 960, 540], fill=(30, 27, 55))
+        d.ellipse([cx - 85, 378, cx + 85, 422], fill=(8, 6, 18))
+        # Five fingers walking like spider!
+        f1 = int(math.sin(t * math.pi * 4) * 18)
+        f2 = -f1
+        for fx, off in [(-54, f1), (-24, f2), (8, f1), (38, f2), (66, f1)]:
+            d.line([(cx + fx * 0.5, 255 - bob), (cx + fx, 330 - bob), (cx + fx + 6, 392 + off)], fill=(238, 198, 164), width=22)
+        # Palm + wrist cuff with stitches (Thing!)
+        d.rounded_rectangle([cx - 52, 205 - bob, cx + 52, 285 - bob], radius=24, fill=(238, 198, 164), outline=(180, 120, 90), width=4)
+        d.line([(cx - 32, 240 - bob), (cx + 32, 240 - bob)], fill=(127, 29, 29), width=4)
+        for sx in range(-22, 26, 14):
+            d.line([(cx + sx, 232 - bob), (cx + sx, 248 - bob)], fill=(127, 29, 29), width=4)
+        frames.append(im)
+    save_gif(out, frames, 65)
+
+
 def generate_all_gifs(media_dir: Path) -> list[Path]:
     jobs = [
         ("gif_pixar_lamp.gif", make_pixar_lamp),
@@ -441,6 +533,9 @@ def generate_all_gifs(media_dir: Path) -> list[Path]:
         ("gif_creeper_boom.gif", make_creeper_boom),
         ("gif_julius_horse.gif", make_julius_horse),
         ("gif_solo_arise.gif", make_solo_arise),
+        ("gif_greenscreen_magic.gif", make_greenscreen_magic),
+        ("gif_mocap_suit.gif", make_mocap_suit),
+        ("gif_thing_hand.gif", make_thing_hand),
     ]
     out_files = []
     for name, fn in jobs:

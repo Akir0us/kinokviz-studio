@@ -99,9 +99,11 @@
   }
 
   function posterForState() {
-    if (state.theme === "calm" || state.packId === "6+") return "assets/poster_calm_kids.jpg";
-    if (state.theme === "neon" || state.packId === "12+") return "assets/poster_magic_cinema.jpg";
-    return "assets/poster_filmstrip_studio.jpg";
+    if (state.theme === "calm") return "assets/poster_calm_kids.jpg";
+    if (state.theme === "neon") return "assets/poster_filmstrip_studio.jpg";
+    if (state.theme === "studio") return "assets/poster_magic_cinema.jpg";
+    if (state.theme === "noir") return "assets/poster_noir_vhs.jpg";
+    return "assets/poster_calm_kids.jpg";
   }
 
   function goToSlide(slideId) {
@@ -230,7 +232,12 @@
 
     const curPack = DATA.packs[state.packId];
     if (curPack) {
-      document.getElementById("operator-poster-img").setAttribute("src", posterForState());
+      const nextPoster = posterForState();
+      document.getElementById("operator-poster-img").setAttribute("src", nextPoster);
+      const thumbImg = document.getElementById("splash-poster-preview-img");
+      if (thumbImg) thumbImg.setAttribute("src", nextPoster);
+      const thumbLabel = document.getElementById("splash-poster-preview-label");
+      if (thumbLabel) thumbLabel.textContent = "Заставка зала: " + curPack.label + " (" + curPack.ageRange + ")";
       document.getElementById("operator-poster-ribbon").textContent =
         "🎞️ СВОЯ ИГРА • " + curPack.label.toUpperCase() + " (" + curPack.ageRange + ") 🎞️";
     }

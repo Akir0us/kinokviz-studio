@@ -21,7 +21,7 @@
   const DEFAULT_THEME_BY_PACK = {
     "6+": "calm",
     "12+": "neon",
-    "21+": "noir",
+    "21+": "studio",
     "35+": "noir"
   };
 
@@ -82,9 +82,8 @@
   function selectPack(state, data, packId) {
     if (!data || !data.packs || !data.packs[packId]) return state;
     state.packId = packId;
-    if (!state.themeCustomized) {
-      state.theme = DEFAULT_THEME_BY_PACK[packId] || "calm";
-    }
+    state.theme = DEFAULT_THEME_BY_PACK[packId] || "calm";
+    state.themeCustomized = false;
     if (!state.signalModeCustomized) {
       state.signalMode = (packId === "6+" || packId === "12+") ? "hand" : "buzzers";
     }

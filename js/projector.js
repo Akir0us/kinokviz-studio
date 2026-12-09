@@ -31,9 +31,11 @@
   }
 
   function posterForState() {
-    if (state.theme === "calm" || state.packId === "6+") return "assets/poster_calm_kids.jpg";
-    if (state.theme === "neon" || state.packId === "12+") return "assets/poster_magic_cinema.jpg";
-    return "assets/poster_filmstrip_studio.jpg";
+    if (state.theme === "calm") return "assets/poster_calm_kids.jpg";
+    if (state.theme === "neon") return "assets/poster_filmstrip_studio.jpg";
+    if (state.theme === "studio") return "assets/poster_magic_cinema.jpg";
+    if (state.theme === "noir") return "assets/poster_noir_vhs.jpg";
+    return "assets/poster_calm_kids.jpg";
   }
 
   function getWarmupList() {
