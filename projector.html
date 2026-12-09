@@ -19,28 +19,30 @@
   </div>
 
   <main class="stage-container">
-    <!-- СЛАЙД 1: БОЛЬШАЯ АФИША НА ЭКРАНЕ ЗАЛА -->
+    <!-- СЛАЙД 1: ПОЛНОЭКРАННАЯ АФИША НА ЭКРАНЕ ЗАЛА (100% ЭКРАНА) -->
     <section class="slide active" id="slide-splash">
-      <div class="proj-hero-wrap">
-        <div>
+      <div class="proj-splash-fullbleed">
+        <img id="proj-poster-img" class="proj-splash-poster-bg" src="assets/poster_calm_kids.jpg" alt="Афиша Киноквиза" />
+        <div class="proj-splash-scrim" aria-hidden="true"></div>
+        <div class="proj-splash-overlay">
           <div class="hero-kicker">МАСТЕР-КЛАСС «СНИМИ КИНО» • БОЛЬШОЙ ЭКРАН</div>
-          <h1 class="hero-title" style="font-size:clamp(54px,7vw,96px); text-align:left;">КИНОКВИЗ</h1>
-          <div class="hero-ribbon" id="proj-pack-ribbon" style="justify-content:flex-start;">🎞️ СВОЯ ИГРА 🎞️</div>
-          <p class="slide-lead" id="proj-pack-desc" style="text-align:left; margin-top:14px; max-width:680px;"></p>
-          <div class="proj-teams-showcase" id="proj-teams-showcase"></div>
-        </div>
-        <div class="proj-poster-frame">
-          <img id="proj-poster-img" src="assets/poster_calm_kids.jpg" alt="Афиша Киноквиза" />
+          <h1 class="hero-title proj-splash-title">КИНОКВИЗ</h1>
+          <div class="hero-ribbon" id="proj-pack-ribbon">🎞️ СВОЯ ИГРА 🎞️</div>
+          <p class="slide-lead proj-splash-desc" id="proj-pack-desc"></p>
         </div>
       </div>
     </section>
 
-    <!-- СЛАЙД 2: ПРАВИЛА ДЛЯ ЗАЛА -->
+    <!-- СЛАЙД 2: КОМАНДЫ И ПРАВИЛА ДЛЯ ЗАЛА -->
     <section class="slide" id="slide-rules">
       <div class="slide-header">
-        <span class="slide-badge">ПРАВИЛА ИГРЫ • ВНИМАНИЕ НА ЭКРАН</span>
+        <span class="slide-badge">КОМАНДЫ И ПРАВИЛА ИГРЫ • ВНИМАНИЕ НА ЭКРАН</span>
         <h2 class="slide-title">КАК МЫ ИГРАЕМ В КИНОКВИЗ</h2>
         <p class="slide-lead">Дружная атмосфера на съёмочной площадке — болеем за своих и уважаем соперников!</p>
+      </div>
+      <div class="teams-stage-strip">
+        <div class="teams-stage-label">🎬 КОМАНДЫ В ИГРЕ:</div>
+        <div class="proj-teams-showcase" id="proj-teams-showcase"></div>
       </div>
       <div class="rules-cards">
         <article class="rule-box">
@@ -109,6 +111,7 @@
       <div class="podium-wrap">
         <span class="slide-badge">🏆 СЪЁМКА ОКОНЧЕНА! АПЛОДИСМЕНТЫ!</span>
         <h2 class="slide-title">ЗОЛОТАЯ ХЛОПУШКА КИНОКВИЗА</h2>
+        <div class="winner-hero-banner" id="proj-podium-winner-banner"></div>
         <p class="slide-lead">Блестящая игра! А совсем скоро на экране — премьера вашего фильма!</p>
         <div class="podium-list" id="proj-podium-list"></div>
       </div>

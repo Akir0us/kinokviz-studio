@@ -1,6 +1,8 @@
 (function (root) {
-  let canvas = null, ctx = null, particles = [], bursts = [], rings = [], animId = null;
-  let theme = "calm", vfxEnabled = true, w = 1920, h = 1080, angle = 0;
+  let canvas = null, ctx = null, particles = [], bursts = [], rings = [], rockets = [], confetti = [], animId = null;
+  let theme = "calm", vfxEnabled = true, w = 1920, h = 1080, angle = 0, fwTimer = null, fwActive = false;
+  const FW_COLORS = ["#fbbf24", "#38bdf8", "#f43f5e", "#22c55e", "#a855f7", "#fde047"];
+  const CALM_FW_COLORS = ["#f3c878", "#67c3d0", "#fde68a", "#93c5fd"];
 
   const PALETTES = {
     calm: { dust: "243,200,120", beam1: "rgba(243,200,120,0.06)", beam2: "rgba(103,195,208,0.05)", count: 32, speed: 0.25 },
@@ -68,6 +70,33 @@
         ctx.fill();
       }
     }
+    for (let r = rockets.length - 1; r >= 0; r--) {
+      const rk = rockets[r];
+      rk.x += rk.vx; rk.y += rk.vy; rk.vy += 0.11;
+      if (vfxEnabled && Math.random() < 0.85) {
+        bursts.push({ x: rk.x, y: rk.y, vx: (Math.random() - 0.5) * 0.9, vy: 0.8 + Math.random() * 1.4, r: 1.4 + Math.random() * 1.4, life: 0.36, color: "rgba(253,224,71,ALPHA)" });
+      }
+      if (rk.y <= rk.targetY || rk.vy >= -0.8) {
+        explodeRocket(rk.x, rk.y, rk.hex);
+        rockets.splice(r, 1);
+        continue;
+      }
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(rk.x, rk.y, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let c = confetti.length - 1; c >= 0; c--) {
+      const cf = confetti[c];
+      cf.x += cf.vx + Math.sin(cf.phase) * 0.7; cf.y += cf.vy; cf.phase += 0.08; cf.rot += cf.vrot; cf.life -= 0.0065;
+      if (cf.life <= 0 || cf.y > h + 24) { confetti.splice(c, 1); continue; }
+      ctx.save();
+      ctx.translate(cf.x, cf.y);
+      ctx.rotate(cf.rot);
+      ctx.fillStyle = cf.color.replace("ALPHA", Math.min(0.95, cf.life * 1.3).toFixed(2));
+      ctx.fillRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h);
+      ctx.restore();
+    }
     for (let j = bursts.length - 1; j >= 0; j--) {
       const b = bursts[j];
       b.x += b.vx; b.y += b.vy; b.vy += 0.14; b.life -= 0.016;
@@ -121,6 +150,54 @@
     }
   }
 
+  function explodeRocket(cx, cy, hexColor) {
+    if (!vfxEnabled) return;
+    const isCalm = theme === "calm";
+    const outerCnt = isCalm ? 26 : 46;
+    spawnBurst(cx, cy, hexColor, outerCnt);
+    spawnBurst(cx, cy, "#fde047", isCalm ? 14 : 24);
+    rings.push({ x: cx, y: cy, r: 10, speed: isCalm ? 6 : 11, life: isCalm ? 0.65 : 0.85, color: hexToRgbaTpl(hexColor) });
+    const confCnt = isCalm ? 8 : 16;
+    const cols = isCalm ? CALM_FW_COLORS : FW_COLORS;
+    for (let i = 0; i < confCnt; i++) {
+      confetti.push({
+        x: cx + (Math.random() - 0.5) * 34,
+        y: cy + (Math.random() - 0.5) * 20,
+        vx: (Math.random() - 0.5) * 3.4,
+        vy: 1.2 + Math.random() * 2.4,
+        w: 5 + Math.random() * 5,
+        h: 2.5 + Math.random() * 3,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.22,
+        phase: Math.random() * Math.PI * 2,
+        life: 0.95 + Math.random() * 0.45,
+        color: hexToRgbaTpl(cols[i % cols.length])
+      });
+    }
+  }
+
+  function launchRocket() {
+    if (!vfxEnabled) return;
+    const cols = theme === "calm" ? CALM_FW_COLORS : FW_COLORS;
+    const hex = cols[Math.floor(Math.random() * cols.length)];
+    const startX = w * (0.12 + Math.random() * 0.76);
+    const targetY = h * (0.14 + Math.random() * 0.34);
+    const dist = Math.max(180, h - targetY);
+    const vy = -Math.sqrt(2 * 0.11 * dist) * (0.95 + Math.random() * 0.08);
+    rockets.push({ x: startX, y: h + 8, vx: (Math.random() - 0.5) * 2.1, vy: vy, targetY: targetY, hex: hex });
+  }
+
+  function scheduleNextFirework() {
+    if (!fwActive) return;
+    const delay = (theme === "calm" ? 620 : 460) + Math.floor(Math.random() * 280);
+    fwTimer = setTimeout(function () {
+      if (!fwActive) return;
+      launchRocket();
+      if (theme !== "calm" && Math.random() < 0.35) setTimeout(launchRocket, 140);
+      scheduleNextFirework();
+    }, delay);
+  }
+
   root.KinokvizVFX = {
     init: function (canvasId) {
       canvas = document.getElementById(canvasId || "vfx-canvas");
@@ -139,7 +216,7 @@
     },
     setEnabled: function (flag) {
       vfxEnabled = flag !== false;
-      if (!vfxEnabled) { bursts = []; rings = []; }
+      if (!vfxEnabled) { bursts = []; rings = []; rockets = []; confetti = []; }
     },
     buzzWave: function (hexColor) {
       if (!vfxEnabled) return;
@@ -154,12 +231,30 @@
         setTimeout(function () { spawnBurst(w * 0.75, h * 0.38, hexColor || "#fbbf24", 36); }, 280);
       }
     },
+    startFireworksShow: function () {
+      if (!fwActive) {
+        fwActive = true;
+        launchRocket();
+        scheduleNextFirework();
+      } else {
+        launchRocket();
+      }
+    },
+    stopFireworksShow: function () {
+      fwActive = false;
+      if (fwTimer) { clearTimeout(fwTimer); fwTimer = null; }
+    },
+    isFireworksRunning: function () {
+      return fwActive;
+    },
     podiumShow: function () {
-      [0, 260, 540, 860].forEach(function (ms, idx) {
+      const cols = theme === "calm" ? CALM_FW_COLORS : FW_COLORS;
+      [0, 220, 460, 720].forEach(function (ms, idx) {
         setTimeout(function () {
-          spawnBurst(w * (0.2 + idx * 0.2), h * (0.3 + (idx % 2) * 0.12), idx % 2 ? "#38bdf8" : "#fbbf24", 52);
+          explodeRocket(w * (0.18 + idx * 0.21), h * (0.24 + (idx % 2) * 0.12), cols[idx % cols.length]);
         }, ms);
       });
+      this.startFireworksShow();
     }
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

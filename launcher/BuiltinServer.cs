@@ -76,6 +76,7 @@ namespace KinokvizLauncher
             _settings["branch"] = string.IsNullOrEmpty(JsonUtil.GetStr(saved, "branch", "")) ? defBranch : JsonUtil.GetStr(saved, "branch", defBranch);
             _settings["subdir"] = string.IsNullOrEmpty(savedRepo) ? defSubdir : (saved.ContainsKey("subdir") && saved["subdir"] != null ? Convert.ToString(saved["subdir"]) : defSubdir);
             _settings["singleMonitorLayout"] = JsonUtil.GetStr(saved, "singleMonitorLayout", "split");
+            _settings["projectorDisplay"] = JsonUtil.GetStr(saved, "projectorDisplay", "");
             if (string.IsNullOrEmpty(savedRepo) && File.Exists(_settingsFile))
                 JsonUtil.WriteJson(_settingsFile, _settings);
         }

@@ -35,7 +35,8 @@ namespace KinokvizLauncher
             ctx.ReopenScreens = delegate(string m)
             {
                 string lay = JsonUtil.GetStr(Settings, "singleMonitorLayout", "split");
-                return ScreenManager.LaunchBrowserWindows(BaseUrl, string.IsNullOrEmpty(m) ? "dual" : m, lay, _runtimeDir, _noLaunch);
+                string projDisp = JsonUtil.GetStr(Settings, "projectorDisplay", "");
+                return ScreenManager.LaunchBrowserWindows(BaseUrl, string.IsNullOrEmpty(m) ? "dual" : m, lay, _runtimeDir, _noLaunch, projDisp);
             };
             return ctx;
         }
@@ -100,7 +101,7 @@ namespace KinokvizLauncher
 
         private void SaveSettings(Dictionary<string, object> patch)
         {
-            string[] keys = new string[] { "repo", "branch", "subdir", "singleMonitorLayout" };
+            string[] keys = new string[] { "repo", "branch", "subdir", "singleMonitorLayout", "projectorDisplay" };
             lock (_lock)
             {
                 for (int i = 0; i < keys.Length; i++)

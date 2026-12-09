@@ -53,11 +53,12 @@
   <main class="stage-container">
     <!-- СЛАЙД 1: ЗАСТАВКА И НАСТРОЙКА -->
     <section class="slide active" id="slide-splash">
-      <div class="hero-header">
-        <div class="hero-kicker">МАСТЕР-КЛАСС «СНИМИ КИНО» • ИНТЕРАКТИВНОЕ ШОУ</div>
-        <h1 class="hero-title">КИНОКВИЗ</h1>
-        <div class="hero-ribbon">🎞️ СВОЯ ИГРА 🎞️</div>
-      </div>
+      <div class="slide-body-scroll">
+        <div class="hero-header">
+          <div class="hero-kicker">МАСТЕР-КЛАСС «СНИМИ КИНО» • ИНТЕРАКТИВНОЕ ШОУ</div>
+          <h1 class="hero-title">КИНОКВИЗ</h1>
+          <div class="hero-ribbon">🎞️ СВОЯ ИГРА 🎞️</div>
+        </div>
 
       <div class="setup-grid">
         <!-- Выбор возраста / пакета -->
@@ -117,21 +118,29 @@
           <div class="team-inputs-row" id="team-inputs-row"></div>
         </div>
       </div>
+      </div>
 
       <div class="splash-footer">
-        <a class="secondary-cta" href="ПРОГРАММА_И_КНОПКИ.html" target="_blank" rel="noopener">📋 Программа ведущего и гид по кнопкам</a>
-        <button class="primary-cta" id="btn-splash-next">ДАЛЕЕ: ПРАВИЛА ИГРЫ ➔</button>
+        <button class="secondary-cta" id="btn-show-poster-overlay" type="button">🖼️ Заставка на весь экран</button>
+        <a class="secondary-cta" href="ПРОГРАММА_И_КНОПКИ.html" target="_blank" rel="noopener">📋 Программа и гид по кнопкам</a>
+        <button class="primary-cta pulse-cta" id="btn-splash-next">🎬 СТАРТ! (Команды и правила) ➔</button>
       </div>
     </section>
     <!-- СЛАЙД 2: КОРОТКИЕ ПОНЯТНЫЕ ПРАВИЛА -->
     <section class="slide" id="slide-rules">
-      <div class="slide-header">
-        <span class="slide-badge">СЛАЙД 2 • ВСЁ ПРОСТО!</span>
-        <h2 class="slide-title">ПРАВИЛА НАШЕЙ КИНОИГРЫ</h2>
-        <p class="slide-lead">Друзья! Делимся на примерно равные команды (или играем каждый за себя) и готовимся к съёмке!</p>
-      </div>
+      <div class="slide-body-scroll">
+        <div class="slide-header">
+          <span class="slide-badge">СЛАЙД 2 • КОМАНДЫ И ПРАВИЛА</span>
+          <h2 class="slide-title">ПРАВИЛА НАШЕЙ КИНОИГРЫ</h2>
+          <p class="slide-lead">Друзья! Встречаем команды и готовимся к съёмке!</p>
+        </div>
 
-      <div class="rules-cards">
+        <div class="teams-stage-strip">
+          <div class="teams-stage-label">🎬 КОМАНДЫ В ИГРЕ:</div>
+          <div class="rules-teams-showcase" id="rules-teams-showcase"></div>
+        </div>
+
+        <div class="rules-cards">
         <article class="rule-box">
           <div class="rule-num">1</div>
           <h3>Как отвечаем в команде?</h3>
@@ -158,10 +167,12 @@
           <p class="rule-text" id="signal-mode-hint">Отвечает выбранная команда (или кто первым спокойно поднял руку!). <strong>Если ошиблись — не страшно: право ответа сразу переходит другой команде!</strong></p>
         </article>
       </div>
+      </div>
 
       <div class="slide-footer">
         <button class="secondary-cta" data-goto="splash">⬅ Назад к настройкам</button>
-        <button class="primary-cta" data-goto="luck">ДАЛЕЕ: ЖЕЛАЕМ УДАЧИ! ➔</button>
+        <button class="secondary-cta" id="btn-rules-next" data-goto="luck">🎬 Через хлопушку «Мотор!»</button>
+        <button class="primary-cta pulse-cta" id="btn-rules-start-board">🎬 НАЧАТЬ ИГРУ — ОТКРЫТЬ ТАБЛО! ➔</button>
       </div>
     </section>
 
@@ -194,6 +205,14 @@
 
       <div class="scoreboard" id="scoreboard"></div>
       <div class="board-grid" id="board-grid"></div>
+      <div class="board-footer-bar">
+        <span class="board-progress-label" id="board-progress-label">Сыграно: 0 / 30</span>
+        <div class="board-footer-actions">
+          <button class="secondary-cta board-quick-btn" id="btn-board-warmup" data-goto="warmup">⚡ Кино-разминка</button>
+          <button class="secondary-cta board-quick-btn" id="btn-board-finale" data-goto="finale">🌟 Финальный раунд (+500)</button>
+          <button class="primary-cta board-quick-btn" id="btn-board-finish" data-goto="podium">🏆 Завершить — Салют победителям!</button>
+        </div>
+      </div>
     </section>
     <!-- СЛАЙД ПАУЗЫ / КИНО-РАЗМИНКИ -->
     <section class="slide" id="slide-warmup">
@@ -234,15 +253,31 @@
       <div class="podium-wrap">
         <span class="slide-badge">🏆 СЪЁМКА ОКОНЧЕНА! ВСЕМ СПАСИБО!</span>
         <h2 class="slide-title">ЗОЛОТАЯ ХЛОПУШКА КИНОКВИЗА</h2>
+        <div class="winner-hero-banner" id="podium-winner-banner"></div>
         <p class="slide-lead">Блестящая игра! А совсем скоро на экране — премьера вашего фильма!</p>
         <div class="podium-list" id="podium-list"></div>
         <div class="slide-footer">
           <button class="secondary-cta" data-goto="board">⬅ Вернуться к табло</button>
-          <button class="primary-cta" id="btn-new-game-podium">🎬 Новая игра / Сменить группу</button>
+          <button class="primary-cta pulse-cta" id="btn-podium-fireworks">🎆 Ещё залп салюта и фанфары!</button>
+          <button class="secondary-cta" id="btn-new-game-podium">🎬 Новая игра / Сменить группу</button>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- ПОЛНОЭКРАННАЯ АФИША-ЗАСТАВКА НА ПУЛЬТЕ (ДЛЯ ИГРЫ НА 1 ЭКРАНЕ) -->
+  <div class="operator-poster-overlay hidden" id="operator-poster-overlay" role="dialog" aria-modal="true">
+    <img id="operator-poster-img" class="proj-splash-poster-bg" src="assets/poster_calm_kids.jpg" alt="Заставка Киноквиза" />
+    <div class="proj-splash-scrim" aria-hidden="true"></div>
+    <div class="proj-splash-overlay">
+      <div class="hero-kicker">МАСТЕР-КЛАСС «СНИМИ КИНО» • ИНТЕРАКТИВНОЕ ШОУ</div>
+      <h1 class="hero-title proj-splash-title">КИНОКВИЗ</h1>
+      <div class="hero-ribbon" id="operator-poster-ribbon">🎞️ СВОЯ ИГРА 🎞️</div>
+      <div class="operator-poster-cta-wrap">
+        <button class="primary-cta pulse-cta" id="btn-close-poster-overlay" type="button">🎬 Ввести названия команд ➔</button>
+      </div>
+    </div>
+  </div>
 
   <!-- МОДАЛЬНОЕ ОКНО ВОПРОСА -->
   <div class="modal-backdrop hidden" id="question-modal" role="dialog" aria-modal="true">
@@ -427,7 +462,7 @@
       <div class="studio-tab-pane" id="studio-pane-update">
         <div class="studio-panel-box">
           <h4>Дистанционное обновление с GitHub (с авто-бэкапом и откатом)</h4>
-          <div id="update-version-badge" style="font-size:13px; color:var(--text-muted); margin-bottom:6px;">Текущая версия: v2.2.0</div>
+          <div id="update-version-badge" style="font-size:13px; color:var(--text-muted); margin-bottom:6px;">Текущая версия: v2.2.1</div>
           <div class="studio-row">
             <input class="studio-input" id="github-repo-input" value="Akir0us/kinokviz-studio" placeholder="GitHub репозиторий (Akir0us/kinokviz-studio) или URL манифеста version.json" />
             <input class="studio-input" id="github-branch-input" style="max-width:130px;" placeholder="Ветка (main)" value="main" />

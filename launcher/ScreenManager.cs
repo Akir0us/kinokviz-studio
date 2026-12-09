@@ -52,8 +52,14 @@ namespace KinokvizLauncher
             List<Screen> ordered = new List<Screen>(screens);
             ordered.Sort(delegate(Screen a, Screen b)
             {
-                if (a.Primary == b.Primary) return 0;
-                return a.Primary ? -1 : 1;
+                if (a.Primary != b.Primary) return a.Primary ? -1 : 1;
+                bool aLand = a.Bounds.Width >= a.Bounds.Height;
+                bool bLand = b.Bounds.Width >= b.Bounds.Height;
+                if (aLand != bLand) return aLand ? -1 : 1;
+                long aArea = (long)a.Bounds.Width * (long)a.Bounds.Height;
+                long bArea = (long)b.Bounds.Width * (long)b.Bounds.Height;
+                if (aArea != bArea) return bArea.CompareTo(aArea);
+                return 0;
             });
             for (int i = 0; i < ordered.Count; i++)
             {
@@ -76,14 +82,37 @@ namespace KinokvizLauncher
             return new Dictionary<string, object> { { "x", r.X }, { "y", r.Y }, { "width", r.Width }, { "height", r.Height } };
         }
 
+        public static Dictionary<string, object> PickProjectorDisplay(List<Dictionary<string, object>> displays, string preferred)
+        {
+            if (displays == null || displays.Count == 0) return null;
+            string pref = (preferred ?? "").Trim();
+            if (!string.IsNullOrEmpty(pref) && !string.Equals(pref, "auto", StringComparison.OrdinalIgnoreCase))
+            {
+                for (int i = 0; i < displays.Count; i++)
+                {
+                    string dev = Convert.ToString(displays[i]["deviceName"] ?? "");
+                    if (string.Equals(dev, pref, StringComparison.OrdinalIgnoreCase)) return displays[i];
+                }
+                int slot;
+                if (int.TryParse(pref, out slot) && slot >= 0 && slot < displays.Count) return displays[slot];
+            }
+            return displays.Count > 1 ? displays[1] : null;
+        }
+
         public static Dictionary<string, object> LaunchBrowserWindows(string baseUrl, string mode, string layout, string runtimeDir, bool dryRun)
+        {
+            return LaunchBrowserWindows(baseUrl, mode, layout, runtimeDir, dryRun, "");
+        }
+
+        public static Dictionary<string, object> LaunchBrowserWindows(string baseUrl, string mode, string layout, string runtimeDir, bool dryRun, string projectorDisplay)
         {
             string m = string.IsNullOrEmpty(mode) ? "dual" : mode;
             string lay = string.IsNullOrEmpty(layout) ? "split" : layout;
             List<Dictionary<string, object>> displays = DetectDisplays();
             string browserPath = FindBrowserExe();
             Dictionary<string, object> pRect = (Dictionary<string, object>)displays[0]["workingArea"];
-            Dictionary<string, object> sRect = displays.Count > 1 ? (Dictionary<string, object>)displays[1]["bounds"] : null;
+            Dictionary<string, object> chosenSec = PickProjectorDisplay(displays, projectorDisplay);
+            Dictionary<string, object> sRect = chosenSec != null ? (Dictionary<string, object>)chosenSec["bounds"] : null;
             string baseProf = Path.Combine(runtimeDir, "browser_profiles");
             List<Dictionary<string, object>> plan = BuildPlan(baseUrl, m, lay, baseProf, pRect, sRect);
 
@@ -102,7 +131,9 @@ namespace KinokvizLauncher
 
             Dictionary<string, object> res = new Dictionary<string, object>();
             res["ok"] = true; res["mode"] = m; res["layout"] = lay; res["browserPath"] = browserPath;
-            res["displaysCount"] = displays.Count; res["windows"] = plan; res["launched"] = plan;
+            res["displaysCount"] = displays.Count;
+            res["projectorDisplay"] = chosenSec != null ? chosenSec["deviceName"] : null;
+            res["windows"] = plan; res["launched"] = plan;
             return res;
         }
 

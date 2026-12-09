@@ -10,6 +10,7 @@ const DATA = require("../js/questions_adult.js");
 const ENG = require("../js/engine.js");
 const { createKinokvizServer } = require("../server.js");
 const doc = require("../lib/doctor_updater.js");
+const screens = require("../lib/screens.js");
 
 const KINOKVIZ_ROOT = path.resolve(__dirname, "..");
 
@@ -228,6 +229,17 @@ test("DOM-контракт Пульта (index.html + app.js), Проектор�
   for (const id of new Set(ids)) {
     assert.equal(html.includes(`id="${id}"`), true, `В index.html не найден id="${id}"`);
   }
+  for (const id of [
+    "operator-poster-overlay",
+    "btn-show-poster-overlay",
+    "rules-teams-showcase",
+    "btn-rules-start-board",
+    "btn-board-finish",
+    "podium-winner-banner",
+    "btn-podium-fireworks"
+  ]) {
+    assert.equal(html.includes(`id="${id}"`), true, `В index.html отсутствует новый элемент id="${id}"`);
+  }
 
   const pHtml = fs.readFileSync(path.join(KINOKVIZ_ROOT, "projector.html"), "utf8");
   const pJs = fs.readFileSync(path.join(KINOKVIZ_ROOT, "js", "projector.js"), "utf8");
@@ -236,6 +248,12 @@ test("DOM-контракт Пульта (index.html + app.js), Проектор�
   for (const id of new Set(pIds)) {
     assert.equal(pHtml.includes(`id="${id}"`), true, `В projector.html не найден id="${id}"`);
   }
+  assert.equal(pHtml.includes(`id="proj-podium-winner-banner"`), true, "В projector.html отсутствует id=\"proj-podium-winner-banner\"");
+  const splashSection = pHtml.match(/<section[^>]*id="slide-splash"[\s\S]*?<\/section>/);
+  const rulesSection = pHtml.match(/<section[^>]*id="slide-rules"[\s\S]*?<\/section>/);
+  assert.ok(splashSection && rulesSection, "В projector.html должны быть #slide-splash и #slide-rules");
+  assert.equal(splashSection[0].includes(`id="proj-teams-showcase"`), false, "На полноэкранной заставке #slide-splash не должно быть #proj-teams-showcase");
+  assert.equal(rulesSection[0].includes(`id="proj-teams-showcase"`), true, "В #slide-rules должен присутствовать #proj-teams-showcase");
 
   const dHtml = fs.readFileSync(path.join(KINOKVIZ_ROOT, "doctor.html"), "utf8");
   for (const id of ["healCode", "repoInput", "out"]) {
@@ -429,9 +447,12 @@ test("Доктор и GitHub-апдейтер: диагностика 124 воп
     assert.equal(appUpd.json.version, "2.3.0");
     assert.ok(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.3.0-marker"));
 
+    const expectedVersion = JSON.parse(fs.readFileSync(path.join(KINOKVIZ_ROOT, "version.json"), "utf8")).version;
+    assert.equal(expectedVersion, "2.2.1");
+
     const rb = await httpJson(baseUrl, "/api/update/rollback", "POST", {});
     assert.equal(rb.json.ok, true);
-    assert.equal(rb.json.version, "2.2.0");
+    assert.equal(rb.json.version, expectedVersion);
     assert.equal(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.3.0-marker"), false);
   } finally {
     await inst.close();
@@ -536,5 +557,63 @@ test("Встроенный C# сервер внутри КИНОКВИЗ.exe (--
     try { if (child.exitCode === null) child.kill(); } catch (_) {}
     await new Promise((r) => setTimeout(r, 120));
     fs.rmSync(sandbox, { recursive: true, force: true });
+  }
+});
+
+test("Умный выбор монитора (screens.launchBrowserWindows): ландшафт DISPLAY7 важнее портретного DISPLAY5, но ручной выбор DISPLAY5 уважается", () => {
+  const tmpRuntime = fs.mkdtempSync(path.join(os.tmpdir(), "kvz-scr-"));
+  try {
+    const displaysOverride = [
+      { index: 0, primary: true, deviceName: "\\\\.\\DISPLAY1", bounds: { x: 0, y: 0, width: 1920, height: 1080 }, workingArea: { x: 0, y: 0, width: 1920, height: 1040 } },
+      { index: 1, primary: false, deviceName: "\\\\.\\DISPLAY5", bounds: { x: 1920, y: 0, width: 720, height: 1280 }, workingArea: { x: 1920, y: 0, width: 720, height: 1280 } },
+      { index: 2, primary: false, deviceName: "\\\\.\\DISPLAY7", bounds: { x: 2640, y: 0, width: 1920, height: 1080 }, workingArea: { x: 2640, y: 0, width: 1920, height: 1080 } }
+    ];
+
+    const autoRes = screens.launchBrowserWindows({
+      baseUrl: "http://127.0.0.1:8787",
+      mode: "dual",
+      layout: "split",
+      runtimeDir: tmpRuntime,
+      dryRun: true,
+      displaysOverride
+    });
+    assert.equal(autoRes.ok, true);
+    assert.equal(autoRes.projectorDisplay, "\\\\.\\DISPLAY7");
+    const autoProj = autoRes.windows.find((w) => w.role === "projector");
+    assert.deepEqual(autoProj.rect, { x: 2640, y: 0, width: 1920, height: 1080 });
+
+    const explicitRes = screens.launchBrowserWindows({
+      baseUrl: "http://127.0.0.1:8787",
+      mode: "dual",
+      layout: "split",
+      runtimeDir: tmpRuntime,
+      dryRun: true,
+      displaysOverride,
+      projectorDisplay: "\\\\.\\DISPLAY5"
+    });
+    assert.equal(explicitRes.ok, true);
+    assert.equal(explicitRes.projectorDisplay, "\\\\.\\DISPLAY5");
+    const explicitProj = explicitRes.windows.find((w) => w.role === "projector");
+    assert.deepEqual(explicitProj.rect, { x: 1920, y: 0, width: 720, height: 1280 });
+  } finally {
+    fs.rmSync(tmpRuntime, { recursive: true, force: true });
+  }
+});
+
+test("VFX-движок (js/vfx.js): экспортирует startFireworksShow, stopFireworksShow и isFireworksRunning", () => {
+  require("../js/vfx.js");
+  const vfx = globalThis.KinokvizVFX;
+  assert.ok(vfx, "KinokvizVFX должен быть экспортирован в globalThis");
+  assert.equal(typeof vfx.startFireworksShow, "function");
+  assert.equal(typeof vfx.stopFireworksShow, "function");
+  assert.equal(typeof vfx.isFireworksRunning, "function");
+
+  try {
+    assert.equal(vfx.isFireworksRunning(), false);
+    vfx.startFireworksShow();
+    assert.equal(vfx.isFireworksRunning(), true);
+  } finally {
+    vfx.stopFireworksShow();
+    assert.equal(vfx.isFireworksRunning(), false);
   }
 });

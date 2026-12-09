@@ -57,7 +57,8 @@ namespace KinokvizLauncher
                 if (!noBrowser)
                 {
                     string layout = JsonUtil.GetStr(srv.Settings, "singleMonitorLayout", "split");
-                    ScreenManager.LaunchBrowserWindows(srv.BaseUrl, mode, layout, rtDir, false);
+                    string projDisp = JsonUtil.GetStr(srv.Settings, "projectorDisplay", "");
+                    ScreenManager.LaunchBrowserWindows(srv.BaseUrl, mode, layout, rtDir, false, projDisp);
                 }
                 srv.WaitForShutdown();
                 return 0;

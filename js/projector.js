@@ -62,9 +62,15 @@
       sec.classList.toggle("active", sec.id === "slide-" + state.slide);
     });
 
-    if (state.slide === "podium" && lastSlide !== "podium") {
-      if (VFX) VFX.podiumShow();
-      playProjectorSound("fanfare");
+    if (state.slide === "podium") {
+      if (lastSlide !== "podium") {
+        if (VFX) VFX.podiumShow();
+        playProjectorSound("fanfare");
+      } else if (VFX && typeof VFX.startFireworksShow === "function" && !VFX.isFireworksRunning()) {
+        VFX.startFireworksShow();
+      }
+    } else if (VFX && typeof VFX.stopFireworksShow === "function" && VFX.isFireworksRunning()) {
+      VFX.stopFireworksShow();
     }
     lastSlide = state.slide;
 
@@ -160,6 +166,16 @@
 
     // Podium
     const standings = ENG.getStandings(state);
+    const winBanner = document.getElementById("proj-podium-winner-banner");
+    if (standings.length > 0) {
+      const topScore = standings[0].score;
+      const leaders = standings.filter(function (t) { return t.score === topScore; });
+      winBanner.textContent = leaders.length === 1
+        ? "🎉 ПОЗДРАВЛЯЕМ С ПОБЕДОЙ! 🏆 ЧЕМПИОН КИНОКВИЗА — КОМАНДА «" + leaders[0].name + "» (" + topScore + " БАЛЛОВ)!"
+        : "🎉 ПОЗДРАВЛЯЕМ С ПОБЕДОЙ! 🏆 ЧЕМПИОНЫ КИНОКВИЗА — " + leaders.map(function (t) { return "«" + t.name + "»"; }).join(" И ") + " (" + topScore + " БАЛЛОВ)!";
+    } else {
+      winBanner.textContent = "";
+    }
     const pBox = document.getElementById("proj-podium-list");
     pBox.innerHTML = "";
     const medals = ["🥇 1 МЕСТО", "🥈 2 МЕСТО", "🥉 3 МЕСТО"];
@@ -254,6 +270,9 @@
       playProjectorSound("teamBuzz", ev.teamIdx);
     } else if (ev.type === "vfx_celebrate" && VFX) {
       VFX.celebrate(ev.color || "#fbbf24");
+    } else if (ev.type === "fireworks_volley") {
+      if (VFX) VFX.podiumShow();
+      playProjectorSound("fanfare");
     } else if (ev.type === "sound") {
       playProjectorSound(ev.name, ev.arg);
     } else if (ev.type === "clapper_anim") {

@@ -97,15 +97,25 @@
     return DATA.warmupPrompts;
   }
 
+  function posterForState() {
+    if (state.theme === "calm" || state.packId === "6+") return "assets/poster_calm_kids.jpg";
+    if (state.theme === "neon" || state.packId === "12+") return "assets/poster_magic_cinema.jpg";
+    return "assets/poster_filmstrip_studio.jpg";
+  }
+
   function goToSlide(slideId) {
+    const prevSlide = state.slide;
     state.slide = slideId;
+    document.getElementById("operator-poster-overlay").classList.add("hidden");
     if (slideId === "warmup") {
       state.warmupSuggested = false;
       state.warmupShownAuto = true;
     }
     if (slideId === "podium") {
-      playStudioSound("fanfare", null, true);
+      if (prevSlide !== "podium") playStudioSound("fanfare", null, true);
       if (VFX) VFX.podiumShow();
+    } else if (VFX && typeof VFX.stopFireworksShow === "function" && VFX.isFireworksRunning()) {
+      VFX.stopFireworksShow();
     }
     saveState();
     renderAll();
@@ -216,9 +226,26 @@
       chip.append(iconSpan, inp, tag);
       inputsRow.appendChild(chip);
     });
+
+    const curPack = DATA.packs[state.packId];
+    if (curPack) {
+      document.getElementById("operator-poster-img").setAttribute("src", posterForState());
+      document.getElementById("operator-poster-ribbon").textContent =
+        "🎞️ СВОЯ ИГРА • " + curPack.label.toUpperCase() + " (" + curPack.ageRange + ") 🎞️";
+    }
   }
 
   function renderRules() {
+    const showcase = document.getElementById("rules-teams-showcase");
+    showcase.innerHTML = "";
+    state.teams.forEach(function (t) {
+      const pill = document.createElement("div");
+      pill.className = "proj-team-pill rules-team-pill";
+      pill.style.setProperty("--team-col", t.color);
+      pill.innerHTML = "<span>" + t.icon + "</span><span>" + escapeHtml(t.name) + "</span>";
+      showcase.appendChild(pill);
+    });
+
     document.querySelectorAll(".mode-chip[data-order-mode]").forEach(function (btn) {
       btn.classList.toggle("active", btn.getAttribute("data-order-mode") === state.answerOrderMode);
     });
@@ -313,6 +340,11 @@
       });
       grid.appendChild(row);
     });
+
+    const totalCells = pack.categories.reduce(function (acc, c) { return acc + c.questions.length; }, 0);
+    const playedCount = Object.keys(state.playedCells || {}).length;
+    document.getElementById("board-progress-label").textContent = "Сыграно: " + playedCount + " / " + totalCells;
+    document.getElementById("btn-board-finish").classList.toggle("board-finish-ready", totalCells > 0 && playedCount >= totalCells);
   }
 
   function renderWarmup() {
@@ -362,6 +394,16 @@
 
   function renderPodium() {
     const standings = ENG.getStandings(state);
+    const winBanner = document.getElementById("podium-winner-banner");
+    if (standings.length > 0) {
+      const topScore = standings[0].score;
+      const leaders = standings.filter(function (t) { return t.score === topScore; });
+      winBanner.textContent = leaders.length === 1
+        ? "🎉 ПОЗДРАВЛЯЕМ С ПОБЕДОЙ! 🏆 ЧЕМПИОН КИНОКВИЗА — КОМАНДА «" + leaders[0].name + "» (" + topScore + " БАЛЛОВ)!"
+        : "🎉 ПОЗДРАВЛЯЕМ С ПОБЕДОЙ! 🏆 ЧЕМПИОНЫ КИНОКВИЗА — " + leaders.map(function (t) { return "«" + t.name + "»"; }).join(" И ") + " (" + topScore + " БАЛЛОВ)!";
+    } else {
+      winBanner.textContent = "";
+    }
     const box = document.getElementById("podium-list");
     box.innerHTML = "";
     const medals = ["🥇 1 МЕСТО", "🥈 2 МЕСТО", "🥉 3 МЕСТО"];
@@ -377,10 +419,18 @@
   }
 
   function renderAll() {
+    document.body.setAttribute("data-slide", state.slide);
     renderTopbar();
     document.querySelectorAll(".slide").forEach(function (sec) {
       sec.classList.toggle("active", sec.id === "slide-" + state.slide);
     });
+    if (state.slide === "podium") {
+      if (VFX && typeof VFX.startFireworksShow === "function" && !VFX.isFireworksRunning()) {
+        VFX.startFireworksShow();
+      }
+    } else if (VFX && typeof VFX.stopFireworksShow === "function" && VFX.isFireworksRunning()) {
+      VFX.stopFireworksShow();
+    }
     if (state.slide === "splash") renderSplash();
     if (state.slide === "rules") renderRules();
     if (state.slide === "board") renderBoard();
@@ -662,6 +712,30 @@
   function bindEvents() {
     document.getElementById("btn-go-splash").addEventListener("click", function () { goToSlide("splash"); });
     document.getElementById("btn-splash-next").addEventListener("click", function () { goToSlide("rules"); });
+    document.getElementById("btn-rules-start-board").addEventListener("click", function () {
+      playStudioSound("clapper", null, true);
+      goToSlide("board");
+    });
+
+    const posterOverlay = document.getElementById("operator-poster-overlay");
+    document.getElementById("btn-show-poster-overlay").addEventListener("click", function () {
+      renderSplash();
+      posterOverlay.classList.remove("hidden");
+    });
+    document.getElementById("btn-close-poster-overlay").addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      posterOverlay.classList.add("hidden");
+    });
+    posterOverlay.addEventListener("click", function () {
+      posterOverlay.classList.add("hidden");
+    });
+
+    document.getElementById("btn-podium-fireworks").addEventListener("click", function () {
+      if (VFX) VFX.podiumShow();
+      playStudioSound("fanfare", null, true);
+      if (SYNC) SYNC.sendEvent({ type: "fireworks_volley" });
+    });
+
     document.querySelectorAll("[data-goto]").forEach(function (el) {
       el.addEventListener("click", function () { goToSlide(el.getAttribute("data-goto")); });
     });
@@ -855,6 +929,12 @@
 
     window.addEventListener("keydown", function (ev) {
       if (ev.repeat) return;
+      const posterOpen = !document.getElementById("operator-poster-overlay").classList.contains("hidden");
+      if (posterOpen && ev.code === "Escape") {
+        ev.preventDefault();
+        document.getElementById("operator-poster-overlay").classList.add("hidden");
+        return;
+      }
       if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) return;
 
       const buzzModalOpen = !document.getElementById("buzzers-modal").classList.contains("hidden");
@@ -994,13 +1074,39 @@
     apiCall("/api/screens").then(function (d) {
       if (!d || !d.ok) return;
       infoEl.textContent = "✅ Локальный сервер активен: " + (d.url || location.origin) + " • Окон проектора в эфире: " + (d.projectorCount || 0);
+      const list = d.displays || [];
+      const activeDev = d.projectorDisplay || (list.length > 1 ? list[1].deviceName : "");
       dispBox.innerHTML = "";
-      (d.displays || []).forEach(function (scr, i) {
+      list.forEach(function (scr, i) {
         const chip = document.createElement("div");
-        chip.className = "display-chip";
+        const isActiveProj = Boolean(activeDev && scr.deviceName && String(scr.deviceName).toLowerCase() === String(activeDev).toLowerCase());
+        chip.className = "display-chip" + (isActiveProj ? " display-chip-active" : "");
         const b = scr.bounds || {};
-        chip.textContent = (scr.primary ? "💻 Экран 1 (Пульт): " : "📽️ Экран " + (i + 1) + " (Проектор): ") +
-          (b.width || 1920) + "×" + (b.height || 1080) + " [" + (b.x || 0) + "," + (b.y || 0) + "]";
+        const isPortrait = (Number(b.width) || 0) < (Number(b.height) || 0);
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = (scr.primary ? "💻 Экран 1 (Пульт): " : "📽️ Монитор " + (i + 1) + ": ") +
+          (b.width || 1920) + "×" + (b.height || 1080) + (isPortrait ? " (верт.)" : "") + " [" + (b.x || 0) + "," + (b.y || 0) + "]";
+        chip.appendChild(titleSpan);
+        if (isActiveProj) {
+          const badge = document.createElement("span");
+          badge.className = "display-active-badge";
+          badge.textContent = "✅ Активный проектор";
+          chip.appendChild(badge);
+        }
+        const pickBtn = document.createElement("button");
+        pickBtn.type = "button";
+        pickBtn.className = "display-pick-btn";
+        pickBtn.textContent = isActiveProj ? "📽️ Открыть здесь" : "Назначить Экраном 2 (Проектор)";
+        pickBtn.addEventListener("click", function () {
+          const layout = document.getElementById("single-monitor-layout-select").value || "split";
+          saveState();
+          apiCall("/api/screens/launch", "POST", {
+            mode: "projector",
+            layout: layout,
+            projectorDisplay: scr.deviceName
+          }).then(function () { setTimeout(refreshStudioStatus, 600); }).catch(function () {});
+        });
+        chip.appendChild(pickBtn);
         dispBox.appendChild(chip);
       });
     }).catch(function (e) {
@@ -1059,7 +1165,7 @@
     document.getElementById("btn-dock-fireworks").addEventListener("click", function () {
       if (VFX) VFX.podiumShow();
       playStudioSound("fanfare", null, true);
-      if (SYNC) SYNC.sendEvent({ type: "vfx_celebrate", color: "#fbbf24" });
+      if (SYNC) SYNC.sendEvent({ type: "fireworks_volley" });
     });
 
     document.getElementById("single-monitor-layout-select").addEventListener("change", function (ev) {

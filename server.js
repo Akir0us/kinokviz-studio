@@ -86,7 +86,8 @@ function createKinokvizServer(options) {
     repo: defaultRepo,
     branch: verMeta.branch || "main",
     subdir: defaultSubdir,
-    singleMonitorLayout: "split"
+    singleMonitorLayout: "split",
+    projectorDisplay: ""
   }, savedSettings);
   if (hadEmptyRepo) {
     settings.repo = defaultRepo;
@@ -206,7 +207,7 @@ function createKinokvizServer(options) {
         if (req.method === "POST") {
           const body = await readBodyJson(req);
           const patch = {};
-          for (const k of ["repo", "branch", "subdir", "singleMonitorLayout"]) {
+          for (const k of ["repo", "branch", "subdir", "singleMonitorLayout", "projectorDisplay"]) {
             if (body[k] !== undefined) patch[k] = String(body[k]).trim();
           }
           return sendJson(res, 200, { ok: true, settings: saveSettings(patch) });
@@ -215,15 +216,19 @@ function createKinokvizServer(options) {
 
       if (pathname === "/api/screens" && req.method === "GET") {
         const displays = screens.detectDisplays(false);
-        return sendJson(res, 200, Object.assign({ ok: true, url: currentBaseUrl(server), displays }, getCounts()));
+        return sendJson(res, 200, Object.assign({ ok: true, url: currentBaseUrl(server), displays, projectorDisplay: settings.projectorDisplay || "" }, getCounts()));
       }
 
       if (pathname === "/api/screens/launch" && req.method === "POST") {
         const body = await readBodyJson(req);
+        if (body.projectorDisplay !== undefined) {
+          saveSettings({ projectorDisplay: String(body.projectorDisplay).trim() });
+        }
         const launch = screens.launchBrowserWindows({
           baseUrl: currentBaseUrl(server),
           mode: body.mode || "dual",
           layout: body.layout || settings.singleMonitorLayout || "split",
+          projectorDisplay: body.projectorDisplay !== undefined ? body.projectorDisplay : settings.projectorDisplay,
           runtimeDir,
           dryRun: Boolean(opts.noLaunch || body.dryRun)
         });
@@ -246,6 +251,7 @@ function createKinokvizServer(options) {
           baseUrl: currentBaseUrl(server),
           mode: mode || "dual",
           layout: settings.singleMonitorLayout || "split",
+          projectorDisplay: settings.projectorDisplay || "",
           runtimeDir,
           dryRun: Boolean(opts.noLaunch)
         })
@@ -367,6 +373,7 @@ async function startCli() {
           baseUrl: url,
           mode,
           layout: inst.getSettings().singleMonitorLayout || "split",
+          projectorDisplay: inst.getSettings().projectorDisplay || "",
           runtimeDir: path.join(__dirname, ".runtime")
         });
       }

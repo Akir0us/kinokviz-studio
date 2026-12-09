@@ -113,6 +113,7 @@ namespace KinokvizLauncher
                 SendJson(stream, 200, new Dictionary<string, object>
                 {
                     { "ok", true }, { "url", BaseUrl }, { "displays", ScreenManager.DetectDisplays() },
+                    { "projectorDisplay", JsonUtil.GetStr(Settings, "projectorDisplay", "") },
                     { "projectorCount", projCount }, { "operatorCount", opCount }, { "totalClients", totCount }
                 });
                 return;
@@ -120,9 +121,14 @@ namespace KinokvizLauncher
             if (req.Path == "/api/screens/launch" && req.Method == "POST")
             {
                 Dictionary<string, object> body = RequireJsonBody(req);
+                if (body.ContainsKey("projectorDisplay") && body["projectorDisplay"] != null)
+                    SaveSettings(new Dictionary<string, object> { { "projectorDisplay", Convert.ToString(body["projectorDisplay"]).Trim() } });
                 string lay = JsonUtil.GetStr(body, "layout", JsonUtil.GetStr(Settings, "singleMonitorLayout", "split"));
+                string projDisp = body.ContainsKey("projectorDisplay") && body["projectorDisplay"] != null
+                    ? Convert.ToString(body["projectorDisplay"]).Trim()
+                    : JsonUtil.GetStr(Settings, "projectorDisplay", "");
                 bool dry = _noLaunch || JsonUtil.GetBool(body, "dryRun", false);
-                SendJson(stream, 200, ScreenManager.LaunchBrowserWindows(BaseUrl, JsonUtil.GetStr(body, "mode", "dual"), lay, _runtimeDir, dry));
+                SendJson(stream, 200, ScreenManager.LaunchBrowserWindows(BaseUrl, JsonUtil.GetStr(body, "mode", "dual"), lay, _runtimeDir, dry, projDisp));
                 return;
             }
             if (RouteDoctorAndStatic(stream, req, projCount, opCount)) return;
