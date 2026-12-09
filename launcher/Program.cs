@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Threading;
@@ -128,14 +129,30 @@ namespace KinokvizLauncher
             return fallback;
         }
 
+        private static bool IsTcpPortOpen(int port, int timeoutMs)
+        {
+            try
+            {
+                using (TcpClient tcp = new TcpClient())
+                {
+                    IAsyncResult ar = tcp.BeginConnect(IPAddress.Loopback, port, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(timeoutMs)) return false;
+                    tcp.EndConnect(ar);
+                    return true;
+                }
+            }
+            catch { return false; }
+        }
+
         private static int FindActiveServerPort(int fromPort, int toPort)
         {
             for (int p = fromPort; p <= toPort; p++)
             {
+                if (!IsTcpPortOpen(p, 55)) continue;
                 try
                 {
                     HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + p + "/api/health");
-                    req.Method = "GET"; req.Timeout = 650; req.ReadWriteTimeout = 650;
+                    req.Method = "GET"; req.Timeout = 450; req.ReadWriteTimeout = 450;
                     using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
