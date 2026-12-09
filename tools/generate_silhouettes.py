@@ -57,12 +57,27 @@ CHARACTERS: list[tuple[str, str, str, str, str]] = [
         "shrek",
         "ШРЕК",
         "#4ade80",
-        '<path d="M236 105 L196 58 L220 50 L256 92 Z"/><path d="M404 105 L444 58 L420 50 L384 92 Z"/><ellipse cx="320" cy="145" rx="74" ry="70"/><path d="M210 315 Q215 202 320 202 Q425 202 430 315 Z"/>',
-        '<path d="M236 105 L196 58 L220 50 L256 92 Z" fill="#84cc16"/><path d="M404 105 L444 58 L420 50 L384 92 Z" fill="#84cc16"/>'
-        '<path d="M210 315 Q215 202 320 202 Q425 202 430 315 Z" fill="#e7dec8"/><path d="M250 206 L250 315 L302 315 L302 212 Z" fill="#5c3a21"/><path d="M338 206 L338 315 L390 315 L390 212 Z" fill="#5c3a21"/>'
-        '<ellipse cx="320" cy="145" rx="74" ry="70" fill="#84cc16"/><circle cx="292" cy="132" r="12" fill="#fff"/><circle cx="348" cy="132" r="12" fill="#fff"/>'
-        '<circle cx="292" cy="132" r="6" fill="#422006"/><circle cx="348" cy="132" r="6" fill="#422006"/>'
-        '<ellipse cx="320" cy="158" rx="18" ry="12" fill="#65a30d"/><path d="M288 184 Q320 202 352 184" fill="none" stroke="#365314" stroke-width="5"/>'
+        '<g transform="translate(0,16)">'
+        '<path d="M196 106 Q168 92 152 78 Q144 68 154 62 Q166 58 174 72 Q188 86 212 96 Z"/>'
+        '<path d="M324 106 Q352 92 368 78 Q376 68 366 62 Q354 58 346 72 Q332 86 308 96 Z"/>'
+        '<ellipse cx="156" cy="70" rx="14" ry="11" transform="rotate(-48 156 70)"/>'
+        '<ellipse cx="364" cy="70" rx="14" ry="11" transform="rotate(48 364 70)"/>'
+        '<path d="M210 116 Q210 64 260 64 Q310 64 310 116 Q312 158 292 174 L334 190 Q368 206 364 304 L156 304 Q152 206 186 190 L228 174 Q208 158 210 116 Z"/>'
+        '<path d="M446 168 L434 114 L452 114 L466 160 L480 114 L498 114 L484 168 Q512 178 522 200 Q502 214 480 214 L478 242 Q504 248 510 304 L424 304 Q428 248 450 238 L448 210 Q426 200 446 168 Z"/>'
+        '</g>',
+        '<g transform="translate(0,16)">'
+        '<path d="M196 106 Q168 92 152 78 Q144 68 154 62 Q166 58 174 72 Q188 86 212 96 Z" fill="#65a30d"/>'
+        '<path d="M324 106 Q352 92 368 78 Q376 68 366 62 Q354 58 346 72 Q332 86 308 96 Z" fill="#65a30d"/>'
+        '<ellipse cx="156" cy="70" rx="14" ry="11" transform="rotate(-48 156 70)" fill="#84cc16"/>'
+        '<ellipse cx="364" cy="70" rx="14" ry="11" transform="rotate(48 364 70)" fill="#84cc16"/>'
+        '<path d="M156 304 Q152 206 186 190 L228 174 L292 174 L334 190 Q368 206 364 304 Z" fill="#e7dec8"/>'
+        '<path d="M196 186 L240 186 L242 304 L194 304 Z" fill="#5c3a21"/><path d="M280 186 L324 186 L326 304 L278 304 Z" fill="#5c3a21"/>'
+        '<ellipse cx="260" cy="122" rx="52" ry="56" fill="#84cc16"/>'
+        '<circle cx="240" cy="112" r="9" fill="#fff"/><circle cx="280" cy="112" r="9" fill="#fff"/>'
+        '<circle cx="240" cy="112" r="4.5" fill="#422006"/><circle cx="280" cy="112" r="4.5" fill="#422006"/>'
+        '<ellipse cx="260" cy="130" rx="14" ry="10" fill="#65a30d"/><path d="M236 150 Q260 166 284 150" fill="none" stroke="#365314" stroke-width="5"/>'
+        '<path d="M446 168 L434 114 L452 114 L466 160 L480 114 L498 114 L484 168 Q512 178 522 200 Q502 214 480 214 L478 242 Q504 248 510 304 L424 304 Q428 248 450 238 L448 210 Q426 200 446 168 Z" fill="#94a3b8"/>'
+        '</g>'
     ),
     (
         "mickey",
@@ -148,12 +163,20 @@ CHARACTERS.extend([
         "totoro",
         "МОЙ СОСЕД ТОТОРО",
         "#94a3b8",
-        '<polygon points="248,118 232,48 278,104"/><polygon points="392,118 408,48 362,104"/><ellipse cx="320" cy="212" rx="106" ry="108"/><path d="M370 96 Q455 72 528 112 L380 112 Z"/><line x1="450" y1="88" x2="450" y2="232" stroke="#94a3b8" stroke-width="6"/>',
-        '<polygon points="248,118 232,48 278,104" fill="#64748b"/><polygon points="392,118 408,48 362,104" fill="#64748b"/>'
-        '<ellipse cx="320" cy="212" rx="106" ry="108" fill="#64748b"/><ellipse cx="320" cy="236" rx="76" ry="74" fill="#fef3c7"/>'
+        '<g transform="translate(0,14) scale(0.92)" style="transform-origin:320px 300px">'
+        '<path d="M250 112 L240 46 L278 96 Q300 90 320 90 Q340 90 362 96 L400 46 L390 112 Q424 148 430 212 Q434 294 378 308 L368 318 L342 318 L338 310 Q320 312 302 310 L298 318 L272 318 L262 308 Q206 294 210 212 Q216 148 250 112 Z"/>'
+        '<path d="M318 90 L318 70 Q332 60 344 74 Q332 86 318 78" stroke="#94a3b8" stroke-width="3"/>'
+        '<line x1="226" y1="136" x2="176" y2="128" stroke="#94a3b8" stroke-width="4"/><line x1="224" y1="148" x2="170" y2="148" stroke="#94a3b8" stroke-width="4"/><line x1="226" y1="160" x2="178" y2="168" stroke="#94a3b8" stroke-width="4"/>'
+        '<line x1="414" y1="136" x2="464" y2="128" stroke="#94a3b8" stroke-width="4"/><line x1="416" y1="148" x2="470" y2="148" stroke="#94a3b8" stroke-width="4"/><line x1="414" y1="160" x2="462" y2="168" stroke="#94a3b8" stroke-width="4"/>'
+        '<path d="M460 156 Q518 118 576 156 Z"/><line x1="518" y1="132" x2="518" y2="254" stroke="#94a3b8" stroke-width="5"/>'
+        '<circle cx="496" cy="212" r="14"/><path d="M484 228 L508 228 L516 286 L476 286 Z"/><rect x="486" y="286" width="8" height="28"/><rect x="498" y="286" width="8" height="28"/>'
+        '</g>',
+        '<path d="M250 112 L240 46 L278 96 Q300 90 320 90 Q340 90 362 96 L400 46 L390 112 Q424 148 430 212 Q434 294 378 308 L262 308 Q206 294 210 212 Q216 148 250 112 Z" fill="#64748b"/>'
+        '<ellipse cx="320" cy="236" rx="84" ry="68" fill="#fef3c7"/>'
+        '<path d="M318 90 L318 70 Q334 58 346 74 Q332 88 318 78 Z" fill="#4ade80"/>'
         '<path d="M278 214 Q290 202 302 214 M308 214 Q320 202 332 214 M338 214 Q350 202 362 214" fill="none" stroke="#64748b" stroke-width="5"/>'
-        '<circle cx="278" cy="148" r="12" fill="#fff"/><circle cx="362" cy="148" r="12" fill="#fff"/><circle cx="278" cy="148" r="5" fill="#0f172a"/><circle cx="362" cy="148" r="5" fill="#0f172a"/>'
-        '<path d="M370 96 Q455 54 532 108 L374 108 Z" fill="#ef4444"/><line x1="452" y1="82" x2="452" y2="225" stroke="#cbd5e1" stroke-width="6"/>'
+        '<circle cx="282" cy="134" r="11" fill="#fff"/><circle cx="358" cy="134" r="11" fill="#fff"/><circle cx="282" cy="134" r="5" fill="#0f172a"/><circle cx="358" cy="134" r="5" fill="#0f172a"/>'
+        '<path d="M460 156 Q518 118 576 156 Z" fill="#ef4444"/><line x1="518" y1="132" x2="518" y2="254" stroke="#cbd5e1" stroke-width="5"/>'
     ),
     (
         "sherlock",

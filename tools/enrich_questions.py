@@ -103,6 +103,13 @@ def main() -> None:
     data = load_data()
     for pid, pmap in PATCHES_KIDS.items():
         apply_patches(data["packs"][pid], pmap)
+    for pid in ("21+", "35+"):
+        for c in data["packs"][pid]["categories"]:
+            for q in c["questions"]:
+                m = q.get("media")
+                if isinstance(m, dict) and m.get("type") == "rebus":
+                    q["q"] = "Разгадай эмоджи-ребус и назови фильм!"
+                    m["hint"] = ""
     data["packs"]["6+"]["finale"].update({
         "q": "Что смешного получится на экране, если актёр придёт сниматься на зелёный хромакей в точно такой же ярко-зелёной футболке?!",
         "a": "Тело исчезнет, и в кадре останется только «летающая говорящая голова»!",

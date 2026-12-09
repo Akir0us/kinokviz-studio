@@ -26,25 +26,67 @@ def save_gif(path: Path, frames: list[Image.Image], duration: int = 75) -> None:
 
 def make_pixar_lamp(out: Path) -> None:
     frames = []
-    for i in range(18):
-        im, d = new_frame((11, 22, 46))
-        t = i / 18.0
-        d.ellipse([260, 410, 700, 490], fill=(22, 42, 82))
-        squash = max(0.35, 1.0 - 0.65 * max(0.0, math.sin(t * math.pi * 2)))
-        ih = int(165 * squash)
-        d.rectangle([455, 445 - ih, 505, 445], fill=(235, 240, 250))
-        d.rectangle([440, 445 - ih, 520, 460 - ih], fill=(235, 240, 250))
-        d.rectangle([440, 430, 520, 445], fill=(235, 240, 250))
-        hop = abs(math.sin(t * math.pi * 2)) * 125
-        lx = int(310 + 170 * (0.5 - 0.5 * math.cos(t * math.pi * 2)))
-        ly = int(435 - hop)
-        d.polygon([(lx, ly - 155), (lx - 130, 480), (lx + 150, 480)], fill=(45, 58, 86))
-        d.ellipse([lx - 58, ly - 12, lx + 58, ly + 12], fill=(210, 218, 232))
-        d.line([(lx, ly), (lx - 40, ly - 95), (lx + 12, ly - 175)], fill=(230, 236, 246), width=14)
-        d.polygon([(lx + 12, ly - 175), (lx + 92, ly - 140), (lx + 52, ly - 80), (lx - 18, ly - 118)], fill=(244, 246, 252))
-        d.ellipse([lx + 38, ly - 135, lx + 78, ly - 98], fill=(255, 224, 110))
+    for i in range(24):
+        im, d = new_frame((18, 28, 52))
+        t = i / 24.0
+        # Bright studio floor
+        d.rectangle([0, 420, 960, 540], fill=(203, 213, 225))
+        d.ellipse([210, 428, 750, 488], fill=(148, 163, 184))
+        # Subtle placeholder silhouette tiles for hidden studio name around the big serif letter "I"
+        for rx in (190, 315, 595, 720):
+            d.rounded_rectangle([rx - 32, 340, rx + 32, 438], radius=8, fill=(51, 65, 85), outline=(100, 116, 139), width=4)
+
+        # Big bold white serif letter I in the center getting squashed by Luxo lamp
+        squash = 1.0
+        if 0.35 <= t < 0.72:
+            squash = max(0.18, 1.0 - 0.82 * math.sin(((t - 0.35) / 0.37) * math.pi))
+        elif t >= 0.72:
+            squash = 0.18
+        ih = int(168 * squash)
+        iy_bot = 446
+        iy_top = iy_bot - ih
+        d.rectangle([454, iy_top, 506, iy_bot], fill=(255, 255, 255), outline=(148, 163, 184), width=3)
+        d.rectangle([430, iy_top, 530, iy_top + max(10, int(22 * squash))], fill=(255, 255, 255))
+        d.rectangle([430, iy_bot - max(10, int(22 * squash)), 530, iy_bot], fill=(255, 255, 255))
+
+        # Articulated white Luxo Jr. desk lamp hopping in from left onto top of "I"
+        if t < 0.45:
+            p = t / 0.45
+            lx = int(260 + 220 * p)
+            hop = abs(math.sin(p * math.pi * 2)) * 130
+            ly = int(442 - hop)
+        else:
+            lx = 480
+            bounce = abs(math.sin((t - 0.45) * math.pi * 3)) * 22 if t < 0.75 else 0
+            ly = int(iy_top - bounce)
+
+        # Lamp round white base
+        d.ellipse([lx - 54, ly - 16, lx + 54, ly + 8], fill=(241, 245, 249), outline=(100, 116, 139), width=4)
+        # Lower & upper articulated arms
+        elbow_x, elbow_y = lx - 48, ly - 92
+        neck_x, neck_y = lx + 8, ly - 178
+        d.line([(lx - 6, ly - 10), (elbow_x, elbow_y)], fill=(226, 232, 240), width=14)
+        d.line([(elbow_x, elbow_y), (neck_x, neck_y)], fill=(248, 250, 252), width=14)
+        d.ellipse([elbow_x - 10, elbow_y - 10, elbow_x + 10, elbow_y + 10], fill=(100, 116, 139))
+        # Translucent golden spotlight cone composited cleanly over scene
+        beam = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+        bd = ImageDraw.Draw(beam)
+        look_front = t >= 0.72
+        if look_front:
+            bd.polygon([(neck_x, neck_y + 18), (neck_x - 210, 540), (neck_x + 210, 540)], fill=(253, 224, 71, 72))
+        else:
+            bd.polygon([(neck_x + 36, neck_y + 24), (lx + 215, 510), (lx + 25, 510)], fill=(253, 224, 71, 64))
+        im = Image.alpha_composite(im.convert("RGBA"), beam).convert("RGB")
+        d = ImageDraw.Draw(im)
+
+        if look_front:
+            d.ellipse([neck_x - 42, neck_y - 10, neck_x + 42, neck_y + 62], fill=(248, 250, 252), outline=(100, 116, 139), width=5)
+            d.ellipse([neck_x - 24, neck_y + 8, neck_x + 24, neck_y + 52], fill=(254, 240, 138))
+        else:
+            d.polygon([(neck_x - 18, neck_y - 24), (neck_x + 56, neck_y - 4), (neck_x + 76, neck_y + 56), (neck_x + 2, neck_y + 36)], fill=(248, 250, 252), outline=(100, 116, 139), width=4)
+            d.ellipse([neck_x + 26, neck_y + 20, neck_x + 64, neck_y + 56], fill=(254, 240, 138))
         frames.append(im)
-    save_gif(out, frames, 75)
+    save_gif(out, frames, 70)
 
 
 def make_clapper_24fps(out: Path) -> None:

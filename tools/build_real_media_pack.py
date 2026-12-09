@@ -107,6 +107,7 @@ WIKI_TARGETS: list[tuple[str, str, str]] = [
     ("en", "Kikoriki", "frame_krosh.jpg"),
     ("ru", "Малыш и Карлсон (мультфильм)", "frame_karlsson.jpg"),
     ("ru", "Кин-дза-дза!", "frame_kindzadza.jpg"),
+    ("en", "Luxo Jr.", "frame_pixar.jpg"),
 ]
 
 
@@ -192,6 +193,7 @@ def build_real_map(saved: dict[str, str]) -> dict:
         link_path(f"assets/media/{src_name}", real_name)
 
     reveal_pairs = [
+        ("6+:0:4", "frame_pixar.jpg"),
         ("6+:1:2", "frame_zootopia.jpg"),
         ("6+:1:3", "frame_winnie.jpg"),
         ("6+:2:4", "frame_toy_story.jpg"),

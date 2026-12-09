@@ -713,6 +713,9 @@ test("Анти-спойлер проверка в 6+ и 12+: карточки ц
             assert.equal(ctxLow.includes(tok), false, `[${pid}] Спойлер "${tok}" в context "${q.media.context}" для ответа "${q.a}"`);
           }
         }
+        if (q.media && q.media.type === "rebus") {
+          assert.equal(Boolean(q.media.hint), false, `[${pid}] На ребусе не должно быть лишней подсказки hint`);
+        }
       }
     }
   }
