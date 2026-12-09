@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -26,6 +27,7 @@ namespace KinokvizLauncher
             int basePort = ReadPortArg(args, 8765);
 
             string installDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+            EnsureRealMediaPack(installDir);
             string serverJs = Path.Combine(installDir, "server.js");
             bool serverExists = File.Exists(serverJs);
             string nodePath = FindNodeExe(installDir);
@@ -190,6 +192,29 @@ namespace KinokvizLauncher
             c.Add(Path.Combine(Environment.GetEnvironmentVariable("NVM_SYMLINK") ?? "", "node.exe"));
             for (int i = 0; i < c.Count; i++) if (!string.IsNullOrEmpty(c[i]) && File.Exists(c[i])) return c[i];
             return null;
+        }
+
+        private static void EnsureRealMediaPack(string installDir)
+        {
+            try
+            {
+                string mapFile = Path.Combine(installDir, "assets\\media_real\\real_map.json");
+                if (File.Exists(mapFile)) return;
+                string[] zipCandidates = new string[]
+                {
+                    Path.Combine(installDir, "KINOKVIZ_RealMedia_Pack.zip"),
+                    Path.Combine(installDir, "dist_pack\\KINOKVIZ_RealMedia_Pack.zip")
+                };
+                for (int i = 0; i < zipCandidates.Length; i++)
+                {
+                    if (File.Exists(zipCandidates[i]))
+                    {
+                        ZipFile.ExtractToDirectory(zipCandidates[i], installDir);
+                        return;
+                    }
+                }
+            }
+            catch { }
         }
     }
 }

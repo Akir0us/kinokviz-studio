@@ -684,3 +684,19 @@ test("Модуль js/media.js и защита кликабельности кн
   assert.equal(studioCss.includes(".topbar, .stage-container, .modal-backdrop { position: relative"), false, "Старое перекрытие .topbar должно быть удалено");
   assert.ok(/\.topbar\s*\{\s*position:\s*fixed;\s*z-index:\s*28/s.test(studioCss), ".topbar должен оставаться fixed поверх контента");
 });
+
+
+test("Двухслойный медиа-резолвер (assets/media_real + фоллбэк GitHub) и защита .gitignore от утечки реал-пака", () => {
+  const gi = fs.readFileSync(path.join(KINOKVIZ_ROOT, ".gitignore"), "utf8");
+  assert.ok(gi.includes("assets/media_real/"), "В .gitignore должна быть исключена папка assets/media_real/");
+  assert.ok(gi.includes("dist_pack/"), "В .gitignore должна быть исключена папка dist_pack/");
+
+  const realMapPath = path.join(KINOKVIZ_ROOT, "assets", "media_real", "real_map.json");
+  if (fs.existsSync(realMapPath)) {
+    const rmap = JSON.parse(fs.readFileSync(realMapPath, "utf8"));
+    assert.ok(rmap.filesCount >= 45, `Ожидалось >=45 реальных медиафайлов, найдено ${rmap.filesCount}`);
+    for (const rel of [...Object.values(rmap.byPath), ...Object.values(rmap.byRevealKey)]) {
+      assert.equal(fs.existsSync(path.join(KINOKVIZ_ROOT, rel)), true, `Отсутствует файл реал-пака ${rel}`);
+    }
+  }
+});

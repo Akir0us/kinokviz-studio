@@ -213,7 +213,7 @@
     document.getElementById("proj-modal-pts").textContent = q.points + " баллов";
     document.getElementById("proj-modal-bonus").classList.toggle("hidden", !q.bonus);
     document.getElementById("proj-question-text").textContent = q.q;
-    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-media-box"), q, Boolean(aq.revealed));
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-media-box"), q, Boolean(aq.revealed), state.packId + ":" + aq.key);
 
     const ts = state.timerSnapshot || { left: 25, total: 25 };
     const tNum = document.getElementById("proj-timer-num");
@@ -330,6 +330,7 @@
   }
 
   if (VFX) VFX.init("vfx-canvas");
+  if (MEDIA && typeof MEDIA.loadRealPack === "function") MEDIA.loadRealPack(renderProjector);
   setupFullscreenAndCursor();
 
   if (SYNC) {

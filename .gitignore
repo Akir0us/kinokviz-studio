@@ -1,5 +1,9 @@
 # Локальные runtime-данные, бэкапы обновлений и профили окон браузера
 .runtime/
+assets/media_real/
+dist_pack/
+tools/__pycache__/
+*.pptx
 *.log
 *.tmp
 .env*

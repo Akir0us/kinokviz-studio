@@ -523,7 +523,7 @@
     document.getElementById("modal-pts-badge").textContent = q.points + " баллов";
     document.getElementById("modal-bonus-pill").classList.toggle("hidden", !q.bonus);
     document.getElementById("modal-question-text").textContent = q.q;
-    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("modal-media-box"), q, Boolean(aq.revealed));
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("modal-media-box"), q, Boolean(aq.revealed), state.packId + ":" + aq.key);
 
     const buzzZone = document.getElementById("modal-buzzer-zone");
     const statusEl = document.getElementById("modal-buzzer-status");
@@ -1235,6 +1235,7 @@
   }
 
   if (VFX) VFX.init("vfx-canvas");
+  if (MEDIA && typeof MEDIA.loadRealPack === "function") MEDIA.loadRealPack(renderAll);
   applyQueryOverrides();
   bindEvents();
   bindStudioEvents();
