@@ -114,12 +114,31 @@ CHARACTERS: list[tuple[str, str, str, str, str]] = [
         "harry_potter",
         "ГАРРИ ПОТТЕР",
         "#f59e0b",
-        '<line x1="120" y1="278" x2="500" y2="188" stroke="#fbbf24" stroke-width="10"/><polygon points="500,188 575,155 562,210 492,202"/><circle cx="305" cy="112" r="42"/><path d="M262 150 L345 150 L376 236 L220 264 Z"/>',
-        '<line x1="120" y1="278" x2="500" y2="188" stroke="#92400e" stroke-width="10"/><polygon points="500,188 575,155 562,210 492,202" fill="#d97706"/>'
-        '<path d="M262 150 L345 150 L376 236 L220 264 Z" fill="#1e293b"/><path d="M268 152 L322 152 L292 184 L250 174 Z" fill="#dc2626"/>'
-        '<path d="M286 152 L326 152 L308 178 Z" fill="#facc15"/><circle cx="305" cy="112" r="42" fill="#fed7aa"/>'
-        '<path d="M262 104 Q305 56 348 104 Q326 78 262 104 Z" fill="#1c1917"/><circle cx="290" cy="114" r="11" fill="none" stroke="#fbbf24" stroke-width="3.5"/><circle cx="322" cy="114" r="11" fill="none" stroke="#fbbf24" stroke-width="3.5"/>'
-        '<path d="M306 84 L300 94 L310 94 L303 105" fill="none" stroke="#facc15" stroke-width="3"/>'
+        '<path d="M142 258 L54 238 L76 254 L46 266 L76 276 L56 292 L144 268 Z"/>'
+        '<line x1="140" y1="262" x2="456" y2="176" stroke="#fbbf24" stroke-width="9" stroke-linecap="round"/>'
+        '<path d="M286 130 Q222 140 146 196 Q178 214 214 210 Q256 202 290 186 Z"/>'
+        '<path d="M282 126 Q230 106 172 120 Q200 132 182 142 Q232 130 280 140 Z"/>'
+        '<path d="M282 128 Q314 120 340 142 L316 200 L272 194 Z"/>'
+        '<path d="M276 192 L248 242 L268 278 L244 292 L222 284 L236 244 L256 196 Z"/>'
+        '<path d="M318 144 L366 192 L354 200 L308 154 Z"/>'
+        '<path d="M324 130 L416 114 L418 126 L330 144 Z"/>'
+        '<path d="M288 94 Q282 60 314 56 L326 44 L334 60 L350 54 L346 74 Q362 82 354 104 Q346 124 322 124 Q294 122 288 94 Z"/>'
+        '<circle cx="466" cy="104" r="10"/><path d="M460 96 Q440 68 416 78 Q434 94 456 102 Z"/><path d="M472 96 Q494 68 518 78 Q498 94 476 102 Z"/>',
+        '<path d="M142 258 L54 238 L76 254 L46 266 L76 276 L56 292 L144 268 Z" fill="#b45309" stroke="#f59e0b" stroke-width="2"/>'
+        '<line x1="140" y1="262" x2="456" y2="176" stroke="#78350f" stroke-width="9" stroke-linecap="round"/>'
+        '<path d="M286 130 Q222 140 146 196 Q178 214 214 210 Q256 202 290 186 Z" fill="#1e293b" stroke="#475569" stroke-width="2"/>'
+        '<path d="M282 128 Q314 120 340 142 L316 200 L272 194 Z" fill="#7f1d1d"/>'
+        '<path d="M276 192 L248 242 L268 278 L244 292 L222 284 L236 244 L256 196 Z" fill="#334155"/>'
+        '<path d="M282 126 Q230 106 172 120 Q200 132 182 142 Q232 130 280 140 Z" fill="#dc2626"/>'
+        '<path d="M236 122 L248 122 L244 134 L232 134 Z" fill="#facc15"/><path d="M206 120 L218 120 L214 132 L202 132 Z" fill="#facc15"/>'
+        '<path d="M318 144 L366 192 L354 200 L308 154 Z" fill="#7f1d1d"/><path d="M324 130 L416 114 L418 126 L330 144 Z" fill="#7f1d1d"/>'
+        '<circle cx="322" cy="95" r="27" fill="#fed7aa"/>'
+        '<path d="M288 94 Q282 60 314 56 L326 44 L334 60 L350 54 L346 74 Q362 82 354 100 Q332 76 294 94 Z" fill="#1c1917"/>'
+        '<circle cx="315" cy="96" r="8" fill="none" stroke="#0f172a" stroke-width="2.5"/><circle cx="335" cy="96" r="8" fill="none" stroke="#0f172a" stroke-width="2.5"/>'
+        '<line x1="323" y1="96" x2="327" y2="96" stroke="#0f172a" stroke-width="2.5"/>'
+        '<path d="M326 78 L322 86 L328 86 L324 93" fill="none" stroke="#facc15" stroke-width="2.5"/>'
+        '<circle cx="466" cy="104" r="10" fill="#fbbf24" stroke="#fef08a" stroke-width="2"/>'
+        '<path d="M460 96 Q440 68 416 78 Q434 94 456 102 Z" fill="#f8fafc"/><path d="M472 96 Q494 68 518 78 Q498 94 476 102 Z" fill="#f8fafc"/>'
     ),
     (
         "yoda",
@@ -135,12 +154,17 @@ CHARACTERS: list[tuple[str, str, str, str, str]] = [
         "darth_vader",
         "ДАРТ ВЕЙДЕР",
         "#f43f5e",
-        '<path d="M255 152 Q320 54 385 152 L408 200 L232 200 Z"/><path d="M210 212 L430 212 L478 320 L162 320 Z"/><line x1="455" y1="240" x2="538" y2="90" stroke="#f43f5e" stroke-width="11"/>',
-        '<path d="M210 212 L430 212 L478 320 L162 320 Z" fill="#0f172a"/><rect x="288" y="232" width="64" height="58" rx="8" fill="#1e293b" stroke="#64748b"/>'
-        '<rect x="298" y="242" width="14" height="14" fill="#ef4444"/><rect x="320" y="242" width="14" height="14" fill="#38bdf8"/>'
-        '<path d="M255 152 Q320 54 385 152 L408 200 L232 200 Z" fill="#1e293b" stroke="#475569" stroke-width="3"/>'
-        '<polygon points="282,134 310,142 292,152" fill="#020617"/><polygon points="358,134 330,142 348,152" fill="#020617"/>'
-        '<polygon points="320,148 292,192 348,192" fill="#334155"/><line x1="455" y1="240" x2="538" y2="90" stroke="#ef4444" stroke-width="10" stroke-linecap="round"/>'
+        '<path d="M164 318 Q174 224 252 206 L272 192 Q238 190 226 172 L248 134 Q256 64 320 64 Q384 64 392 134 L414 172 Q402 190 368 192 L388 206 Q456 222 468 318 Z"/>'
+        '<rect x="448" y="218" width="18" height="46" rx="4" transform="rotate(28 457 241)"/>'
+        '<line x1="468" y1="218" x2="544" y2="72" stroke="#f43f5e" stroke-width="11" stroke-linecap="round"/>',
+        '<path d="M164 318 Q174 224 252 206 L388 206 Q456 222 468 318 Z" fill="#0f172a"/>'
+        '<rect x="290" y="232" width="60" height="54" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="2"/>'
+        '<rect x="300" y="242" width="14" height="14" fill="#ef4444"/><rect x="324" y="242" width="14" height="14" fill="#38bdf8"/>'
+        '<path d="M226 172 L248 134 Q256 64 320 64 Q384 64 392 134 L414 172 Q368 196 320 196 Q272 196 226 172 Z" fill="#1e293b" stroke="#475569" stroke-width="3"/>'
+        '<path d="M254 128 Q320 112 386 128" fill="none" stroke="#64748b" stroke-width="4"/>'
+        '<polygon points="282,130 310,138 292,150" fill="#020617"/><polygon points="358,130 330,138 348,150" fill="#020617"/>'
+        '<polygon points="320,148 290,192 350,192" fill="#334155"/><rect x="448" y="218" width="18" height="46" rx="4" transform="rotate(28 457 241)" fill="#94a3b8"/>'
+        '<line x1="468" y1="218" x2="544" y2="72" stroke="#ef4444" stroke-width="10" stroke-linecap="round"/>'
     ),
 ]
 
