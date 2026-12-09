@@ -33,15 +33,22 @@ SCENES: list[tuple[str, str, str, str]] = [
     ),
     (
         "img_karlsson_roof.svg",
-        "#0f172a",
-        "#1e293b",
-        '<circle cx="520" cy="70" r="36" fill="#fef08a" opacity="0.9"/>'
-        '<polygon points="40,360 40,220 175,155 315,220 315,360" fill="#7c2d12"/><polygon points="290,360 290,235 455,175 610,235 610,360" fill="#475569"/>'
-        '<rect x="135" y="245" width="90" height="76" fill="#fde68a" stroke="#451a03" stroke-width="5"/>'
-        '<rect x="360" y="205" width="76" height="84" rx="14" fill="#e11d48" stroke="#fff" stroke-width="4"/>'
-        '<rect x="372" y="192" width="52" height="16" rx="4" fill="#fbbf24"/>'
-        '<ellipse cx="265" cy="120" rx="84" ry="12" fill="#cbd5e1" stroke="#475569" stroke-width="3"/>'
-        '<circle cx="265" cy="120" r="14" fill="#ef4444"/><rect x="242" y="138" width="46" height="28" rx="8" fill="#f59e0b"/>'
+        "#0c1433",
+        "#1e2952",
+        '<circle cx="525" cy="68" r="32" fill="#fef08a" opacity="0.92"/>'
+        '<circle cx="110" cy="54" r="3" fill="#fde68a"/><circle cx="215" cy="36" r="2.5" fill="#fff"/><circle cx="410" cy="48" r="3" fill="#fde68a"/>'
+        '<polygon points="20,360 20,235 165,165 310,235 310,360" fill="#9a3412" stroke="#431407" stroke-width="4"/>'
+        '<polygon points="270,360 270,220 455,148 625,220 625,360" fill="#b45309" stroke="#451a03" stroke-width="4"/>'
+        '<rect x="332" y="132" width="44" height="58" fill="#78350f" stroke="#451a03" stroke-width="3"/>'
+        '<rect x="115" y="250" width="96" height="82" rx="6" fill="#fef08a" stroke="#451a03" stroke-width="5"/>'
+        '<line x1="163" y1="250" x2="163" y2="332" stroke="#451a03" stroke-width="4"/><line x1="115" y1="291" x2="211" y2="291" stroke="#451a03" stroke-width="4"/>'
+        '<rect x="392" y="218" width="124" height="96" rx="14" fill="#1e293b" stroke="#fbbf24" stroke-width="4"/>'
+        '<rect x="424" y="242" width="60" height="44" rx="8" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/>'
+        '<ellipse cx="454" cy="196" rx="76" ry="11" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>'
+        '<rect x="444" y="196" width="20" height="24" rx="4" fill="#94a3b8"/>'
+        '<circle cx="454" cy="196" r="11" fill="#ef4444" stroke="#fff" stroke-width="2"/>'
+        '<circle cx="290" cy="126" r="24" fill="#ef4444" stroke="#fecaca" stroke-width="3"/>'
+        '<path d="M278 126 L302 126 M290 114 L290 138" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
     ),
     (
         "img_cap_shield.svg",

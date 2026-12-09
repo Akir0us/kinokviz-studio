@@ -105,8 +105,8 @@ WIKI_TARGETS: list[tuple[str, str, str]] = [
     ("ru", "Изгой (фильм, 2000)", "frame_cast_away.jpg"),
     ("ru", "Бегущий по лезвию", "frame_blade_runner.jpg"),
     ("en", "Kikoriki", "frame_krosh.jpg"),
-    ("ru", "Карлсон, который живёт на крыше", "frame_karlsson.jpg"),
-    ("en", "Kin-dza-dza!", "frame_kindzadza.jpg"),
+    ("ru", "Малыш и Карлсон (мультфильм)", "frame_karlsson.jpg"),
+    ("ru", "Кин-дза-дза!", "frame_kindzadza.jpg"),
 ]
 
 
