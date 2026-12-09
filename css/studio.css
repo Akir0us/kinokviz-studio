@@ -575,3 +575,37 @@ body.projector-screen #proj-question-text {
   font-size: clamp(1.25rem, min(2.7vw, 3.6vh), 2.45rem);
   padding: clamp(8px, 1.4vh, 18px) 8px;
 }
+
+.rebus-stage-card {
+  width: min(860px, 94%);
+  padding: clamp(12px, 2vh, 22px) clamp(16px, 2.5vw, 30px);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(14, 24, 52, 0.94));
+  border: 2px solid var(--accent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 24px var(--accent-glow);
+  text-align: center;
+}
+.rebus-emoji-row {
+  font-size: clamp(2.1rem, min(5.4vw, 7vh), 4.2rem);
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  margin: 4px 0 6px;
+}
+.quiz-options-row {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 96%;
+}
+.quiz-opt-pill {
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-col);
+  color: var(--text-main);
+  font-size: clamp(0.84rem, min(1.4vw, 2vh), 1.2rem);
+  font-weight: 800;
+}
+.quiz-opt-pill span { color: var(--accent); margin-right: 4px; }

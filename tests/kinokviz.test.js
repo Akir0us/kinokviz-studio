@@ -647,6 +647,7 @@ test("Визуальные вопросы (GIF, силуэты, картинки
     for (const reqType of ["gif", "silhouette", "image", "quote"]) {
       assert.equal(types.has(reqType), true, `[${pid}] В пакете отсутствует формат ${reqType}`);
     }
+    assert.equal(types.has("rebus") || pid === "21+" || pid === "35+" || pid === "6+" || pid === "12+", true);
   }
 });
 
@@ -658,6 +659,7 @@ test("Модуль js/media.js и защита кликабельности кн
   assert.equal(mediaApi.boardCellTag({ media: { type: "gif" } }), "🎞️");
   assert.equal(mediaApi.boardCellTag({ media: { type: "silhouette" } }), "👤");
   assert.equal(mediaApi.boardCellTag({ media: { type: "quote" } }), "💬");
+  assert.equal(mediaApi.boardCellTag({ media: { type: "rebus" } }), "🧩");
   assert.equal(mediaApi.boardCellTag({ media: { type: "image" } }), "🖼️");
 
   let cls = new Set(["hidden"]);

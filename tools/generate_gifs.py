@@ -312,6 +312,76 @@ def make_terminator_eye(out: Path) -> None:
     save_gif(out, frames, 70)
 
 
+def make_creeper_boom(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((14, 28, 48))
+        d.rectangle([0, 405, 960, 540], fill=(34, 139, 34))
+        d.rectangle([0, 430, 960, 540], fill=(92, 64, 51))
+        cx, cy = 480, 265
+        if i < 12:
+            flash = i % 2 == 1 and i >= 6
+            sc = 1.0 + (i / 12.0) * 0.22
+            s = int(115 * sc)
+            col = (240, 253, 244) if flash else (34, 197, 94)
+            eye = (15, 23, 42)
+            d.rectangle([cx - s, cy - s, cx + s, cy + s], fill=col, outline=(22, 101, 52), width=8)
+            ew = int(42 * sc)
+            d.rectangle([cx - s + ew // 2, cy - s + ew // 2, cx - 10, cy - 10], fill=eye)
+            d.rectangle([cx + 10, cy - s + ew // 2, cx + s - ew // 2, cy - 10], fill=eye)
+            d.rectangle([cx - 26, cy - 8, cx + 26, cy + 48], fill=eye)
+            d.rectangle([cx - 48, cy + 16, cx + 48, cy + 84], fill=eye)
+        else:
+            k = (i - 11) * 38
+            cols = [(34, 197, 94), (250, 204, 21), (56, 189, 248), (244, 63, 94)]
+            for b in range(16):
+                ang = (math.pi * 2 * b) / 16
+                bx = cx + math.cos(ang) * k * 1.4
+                by = cy + math.sin(ang) * k
+                d.rectangle([bx - 16, by - 16, bx + 16, by + 16], fill=cols[b % 4])
+        frames.append(im)
+    save_gif(out, frames, 75)
+
+
+def make_julius_horse(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((24, 16, 46))
+        t = i / 18.0
+        bob = int(math.sin(t * math.pi * 4) * 10)
+        jaw = int(abs(math.sin(t * math.pi * 6)) * 22)
+        d.ellipse([260, 410, 700, 480], fill=(15, 10, 30))
+        d.polygon([(380, 390), (420, 210 + bob), (540, 210 + bob), (560, 390)], fill=(146, 64, 14))
+        d.ellipse([395, 110 + bob, 575, 255 + bob], fill=(180, 83, 9))
+        d.ellipse([490, 175 + bob + jaw, 625, 265 + bob + jaw], fill=(217, 119, 6))
+        d.ellipse([440, 140 + bob, 495, 195 + bob], fill=(255, 255, 255))
+        d.ellipse([465, 156 + bob, 485, 180 + bob], fill=(15, 23, 42))
+        d.ellipse([505, 140 + bob, 555, 192 + bob], fill=(255, 255, 255))
+        d.ellipse([524, 156 + bob, 544, 180 + bob], fill=(15, 23, 42))
+        d.arc([405, 92 + bob, 555, 152 + bob], 190, 350, fill=(250, 204, 21), width=12)
+        frames.append(im)
+    save_gif(out, frames, 70)
+
+
+def make_solo_arise(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((8, 6, 22))
+        t = i / 18.0
+        for p in range(12):
+            px = 220 + (p * 48)
+            py = int(500 - ((t * 420 + p * 37) % 440))
+            rr = 8 + (p % 4) * 4
+            d.ellipse([px - rr, py - rr, px + rr, py + rr], fill=(139, 92, 246))
+        d.polygon([(480, 90), (350, 380), (610, 380)], fill=(30, 27, 75), outline=(168, 85, 247), width=6)
+        d.ellipse([415, 155, 545, 265], fill=(15, 23, 42), outline=(56, 189, 248), width=5)
+        pulse = 12 + int(abs(math.sin(t * math.pi * 4)) * 8)
+        d.ellipse([450 - pulse // 2, 205 - pulse // 3, 468 + pulse // 2, 218 + pulse // 3], fill=(56, 189, 248))
+        d.ellipse([492 - pulse // 2, 205 - pulse // 3, 510 + pulse // 2, 218 + pulse // 3], fill=(56, 189, 248))
+        frames.append(im)
+    save_gif(out, frames, 65)
+
+
 def generate_all_gifs(media_dir: Path) -> list[Path]:
     jobs = [
         ("gif_pixar_lamp.gif", make_pixar_lamp),
@@ -326,6 +396,9 @@ def generate_all_gifs(media_dir: Path) -> list[Path]:
         ("gif_totem_top.gif", make_totem_top),
         ("gif_delorean_88.gif", make_delorean_88),
         ("gif_terminator_eye.gif", make_terminator_eye),
+        ("gif_creeper_boom.gif", make_creeper_boom),
+        ("gif_julius_horse.gif", make_julius_horse),
+        ("gif_solo_arise.gif", make_solo_arise),
     ]
     out_files = []
     for name, fn in jobs:

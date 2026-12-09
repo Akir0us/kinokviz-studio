@@ -213,6 +213,36 @@ CHARACTERS.extend([
         '<path d="M286 150 L354 150 L346 188 L294 188 Z" fill="#fed7aa"/><rect x="264" y="114" width="112" height="18" rx="5" fill="#0f172a"/>'
         '<line x1="274" y1="123" x2="366" y2="123" stroke="#ef4444" stroke-width="4"/>'
     ),
+    (
+        "gojo",
+        "САТОРУ ГОДЖО (МАГИЧЕСКАЯ БИТВА)",
+        "#a855f7",
+        '<polygon points="262,110 238,68 282,88 302,44 322,82 350,46 364,88 402,68 378,112"/><circle cx="320" cy="144" r="46"/><path d="M258 192 L382 192 L404 316 L236 316 Z"/><rect x="386" y="138" width="14" height="58" rx="6"/><rect x="404" y="144" width="14" height="52" rx="6"/>',
+        '<path d="M258 192 L382 192 L404 316 L236 316 Z" fill="#0f172a" stroke="#6366f1" stroke-width="2"/><circle cx="320" cy="144" r="46" fill="#fed7aa"/>'
+        '<polygon points="262,110 238,68 282,88 302,44 322,82 350,46 364,88 402,68 378,112" fill="#f8fafc"/>'
+        '<rect x="272" y="120" width="96" height="32" rx="6" fill="#020617"/><circle cx="320" cy="176" r="18" fill="none" stroke="#38bdf8" stroke-width="3"/>'
+        '<rect x="386" y="138" width="14" height="58" rx="6" fill="#fed7aa"/><rect x="404" y="144" width="14" height="52" rx="6" fill="#fed7aa"/>'
+    ),
+    (
+        "bill_cipher",
+        "БИЛЛ ШИФР (ГРАВИТИ ФОЛЗ)",
+        "#facc15",
+        '<rect x="304" y="40" width="32" height="44"/><rect x="292" y="82" width="56" height="9"/><polygon points="320,92 216,282 424,282"/><polygon points="300,290 320,302 340,290 340,312 320,300 300,312"/>',
+        '<rect x="304" y="40" width="32" height="44" fill="#0f172a"/><rect x="292" y="82" width="56" height="9" fill="#0f172a"/>'
+        '<polygon points="320,92 216,282 424,282" fill="#facc15" stroke="#ca8a04" stroke-width="4"/>'
+        '<ellipse cx="320" cy="186" rx="34" ry="20" fill="#fff" stroke="#0f172a" stroke-width="3"/><rect x="316" y="169" width="8" height="34" rx="4" fill="#0f172a"/>'
+        '<line x1="238" y1="246" x2="402" y2="246" stroke="#ca8a04" stroke-width="3"/><polygon points="300,256 320,266 340,256 340,276 320,266 300,276" fill="#0f172a"/>'
+    ),
+    (
+        "minion",
+        "МИНЬОНЫ (ГАДКИЙ Я)",
+        "#facc15",
+        '<rect x="252" y="80" width="136" height="218" rx="68"/><ellipse cx="294" cy="148" rx="28" ry="28"/><ellipse cx="346" cy="148" rx="28" ry="28"/><line x1="306" y1="78" x2="294" y2="54" stroke="#facc15" stroke-width="6"/><line x1="320" y1="78" x2="320" y2="48" stroke="#facc15" stroke-width="6"/><line x1="334" y1="78" x2="346" y2="54" stroke="#facc15" stroke-width="6"/>',
+        '<rect x="252" y="80" width="136" height="218" rx="68" fill="#facc15"/><path d="M252 212 L388 212 L388 242 Q388 298 320 298 Q252 298 252 242 Z" fill="#2563eb"/>'
+        '<rect x="252" y="138" width="136" height="18" fill="#0f172a"/><circle cx="294" cy="148" r="28" fill="#cbd5e1" stroke="#64748b" stroke-width="4"/><circle cx="346" cy="148" r="28" fill="#cbd5e1" stroke="#64748b" stroke-width="4"/>'
+        '<circle cx="294" cy="148" r="18" fill="#fff"/><circle cx="346" cy="148" r="18" fill="#fff"/><circle cx="296" cy="148" r="7" fill="#451a03"/><circle cx="344" cy="148" r="7" fill="#451a03"/>'
+        '<path d="M294 192 Q320 212 346 192" fill="none" stroke="#0f172a" stroke-width="4"/>'
+    ),
 ])
 
 
