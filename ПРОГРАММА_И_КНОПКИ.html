@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Программа проведения «КИНОКВИЗ» и гид по кнопкам</title>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 28px 20px; background: #0f172a; color: #f1f5f9; line-height: 1.55; }
+    h1 { color: #fbbf24; font-size: 2rem; margin-bottom: 6px; }
+    h2 { color: #38bdf8; border-bottom: 1px solid rgba(56,189,248,0.3); padding-bottom: 6px; margin-top: 28px; }
+    h3 { color: #fbbf24; margin: 14px 0 6px; }
+    .card { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(251,191,36,0.3); border-radius: 14px; padding: 16px 20px; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { border: 1px solid rgba(255,255,255,0.16); padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: rgba(251,191,36,0.18); color: #fbbf24; }
+    code, .kbd { background: rgba(255,255,255,0.14); padding: 2px 7px; border-radius: 6px; font-weight: 700; }
+    .print-btn { display: inline-block; padding: 10px 20px; background: #fbbf24; color: #090d16; font-weight: 800; border-radius: 999px; text-decoration: none; border: none; cursor: pointer; margin-right: 10px; }
+    @media print {
+      body { background: #fff; color: #111; padding: 0; }
+      .card { background: #fff; border: 1px solid #999; }
+      h1, h2, h3, th { color: #000; }
+      .no-print { display: none !important; }
+      table { font-size: 11px; page-break-inside: auto; }
+      tr { page-break-inside: avoid; }
+    }
+    .pack-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .pack-tab { padding: 7px 15px; border-radius: 999px; border: 1px solid rgba(251,191,36,0.45); background: rgba(255,255,255,0.08); color: #f8fafc; font-weight: 800; cursor: pointer; }
+    .pack-tab.active { background: #fbbf24; color: #090d16; }
+    .qa-pack-block { margin-top: 18px; }
+    .ans-strong { color: #4ade80; font-weight: 800; }
+    @media print {
+      .ans-strong { color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print" style="margin-bottom: 18px;">
+    <button class="print-btn" onclick="window.print()">🖨️ Распечатать шпаргалку ведущего (A4)</button>
+    <a class="print-btn" style="background:#38bdf8;" href="index.html">🎬 Вернуться в КИНОКВИЗ</a>
+  </div>
+
+  <h1>🎬 КИНОКВИЗ «Своя Игра» — Программа ведущего и гид по кнопкам</h1>
+  <p>Для мастер-класса <strong>«Сними Кино»</strong> (блок 35–40 минут во время быстрого монтажа после 2 часов активных съёмок), а также вечерних игр <strong>21+</strong> и <strong>35+</strong>. На всех экранах и иллюстрациях <strong>полностью исключены изображения еды и кинозакусок</strong>, чтобы дети не отвлекались на чувство голода.</p>
+
+  <h2>1. Поминутный сценарий проведения с детьми (35–40 минут)</h2>
+  <table>
+    <thead>
+      <tr><th>Тайминг</th><th>Слайд на проекторе</th><th>Действия ведущего и помощника (Саши)</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>00–04 мин</strong><br>Посадка и команды</td>
+        <td><strong>1. Заставка</strong> +<br><strong>2. Правила</strong></td>
+        <td>После 2 часов беготни на съёмках объявляем: <em>«Съёмочная группа, занимаем кресла в просмотровом зале! Пока монтажёр склеивает ваш фильм — битва киностудий!»</em> Делим детей на 3–4 равные команды (если детей всего 4–5 — можно играть каждый за себя, выбрав 4–5 участников на старте). Саша вписывает придуманные названия команд.</td>
+      </tr>
+      <tr>
+        <td><strong>04–06 мин</strong><br>Порядок без хаоса</td>
+        <td><strong>2. Правила</strong> →<br><strong>3. Желаем удачи!</strong></td>
+        <td><strong>Секрет против споров:</strong> для активных детей включаем режим <strong>«По очереди цепочкой»</strong> (дети в команде сидят по порядку — каждый новый вопрос от команды озвучивает следующий ребёнок) или выбираем капитана. На слайде 3 Саша жмёт <strong>«Хлопнуть хлопушкой!»</strong> — звучит щелчок и отсчёт <code>3.. 2.. 1.. МОТОР!</code></td>
+      </tr>
+      <tr>
+        <td><strong>06–20 мин</strong><br>1-й акт (14–15 вопросов)</td>
+        <td><strong>4. Сетка вопросов</strong></td>
+        <td>Команды по очереди выбирают тему и цену (100–500). Отвечает команда, первой нажавшая кнопку или подавшая сигнал. <strong>Если ошиблась</strong> — Саша жмёт <span class="kbd">❌ Неверно — ход другой команде</span> (или <span class="kbd">Backspace</span>): ответившая команда блокируется на этот вопрос, а остальные могут забрать баллы! За отличную дисциплину можно нажать <span class="kbd">+100</span> на карточке команды («Бонус за тишину в студии»).</td>
+      </tr>
+      <tr>
+        <td><strong>20–23 мин</strong><br>Сброс энергии</td>
+        <td><strong>⚡ Кино-разминка</strong></td>
+        <td>На 15-м вопросе сверху загорится зелёная подсказка. Открываем <strong>«⚡ Разминка»</strong>: 5 весёлых актёрских дублей на месте («Тираннозавр», «Стоп-кадр», «Slo-Mo», «Эмоции»), а 6-й дубль («Тишина на площадке!») мягко усаживает детей обратно в полной тишине.</td>
+      </tr>
+      <tr>
+        <td><strong>23–35 мин</strong><br>2-й акт (оставшиеся вопросы)</td>
+        <td><strong>4. Сетка вопросов</strong></td>
+        <td>Разыгрываются самые дорогие клетки за 300–500 баллов и секретные клетки <strong>«🌟 Счастливый дубль (+100 бонус)»</strong> — интрига держится до конца!</td>
+      </tr>
+      <tr>
+        <td><strong>35–40 мин</strong><br>Финал и мостик к премьере</td>
+        <td><strong>🌟 Финал</strong> →<br><strong>🏆 Итоги</strong></td>
+        <td>Открываем <strong>Финальный супер-вопрос (+500)</strong>: в группе 6+ вопрос прямо спрашивает, <em>кто прямо сейчас за компьютером соединяет их сегодняшние дубли в готовый фильм (Монтажёр!)</em>. Команды шепчут/пишут ответ, Саша отмечает всех угадавших (+500), включаем фанфары на слайде <strong>Итоги</strong> — и сразу объявляем: <strong>«А теперь гасим свет — ПРЕМЬЕРА ВАШЕГО ФИЛЬМА!»</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  <h2>2. Быстрые клавиши на ноутбуке для помощника (Саши)</h2>
+  <div class="card">
+    <ul>
+      <li><strong>Запуск в 1 клик на проекторе Windows:</strong> двойной клик по файлу <code>Запустить_КИНОКВИЗ.bat</code> в папке <code>kinokviz</code> + кнопка <strong>«⛶ Экран»</strong> (или <span class="kbd">F11</span>). Работает на 100% офлайн без интернета, все баллы автоматически сохраняются даже при случайном обновлении окна.</li>
+      <li><span class="kbd">1</span> … <span class="kbd">8</span> (верхний ряд или Numpad) — мгновенно включает ответ команды №1…№8 со звуковым аккордом и ставит таймер на паузу (либо просто клик мышкой по кнопке команды на экране).</li>
+      <li><span class="kbd">Enter</span> (или <span class="kbd">Y</span>) — <strong>✅ Верно!</strong> (начисляет баллы и показывает ответ с интересным кинофактом).</li>
+      <li><span class="kbd">Backspace</span> (или <span class="kbd">N</span>) — <strong>❌ Неверно — ход другой команде!</strong> (блокирует ошибшуюся команду на текущем вопросе, даёт минимум 10 секунд на добивание и ждёт нажатия следующей команды).</li>
+      <li><span class="kbd">Esc</span> (во время ответа команды) — <strong>↩ Отмена выбора</strong> (если команда нажала случайно или ведущий промахнулся мышкой — сбрасывает выбор без штрафа и блокировки).</li>
+      <li><span class="kbd">Enter</span> / <span class="kbd">Пробел</span> (после открытия ответа) — вернуться к сетке вопросов.</li>
+    </ul>
+  </div>
+
+  <h2>3. Как лучше сделать кнопки для команд: 3 удобных варианта</h2>
+  <p>Приложение «КИНОКВИЗ» спроектировано так, чтобы <strong>одинаково удобно работать и с физическими USB/радио-кнопками, и вообще без проводов со звуками</strong>:</p>
+
+  <div class="card">
+    <h3>Вариант А (Самый надёжный для подвижных детей, ~700–1100 ₽ без проводов к ПК)</h3>
+    <p><strong>Автономные светящиеся кнопки-звонки со звуками</strong> (на Ozon / Wildberries ищутся по запросу: <em>«кнопки для викторины со звуком и светом комплект 4 шт»</em>, например Learning Resources / игровые баззеры на батарейках AAA). У каждой кнопки свой громкий звук (сирена, лазер, звонок, пружина) и дети не запнутся о провода к проектору! Кто нажал первым — все слышат звук кнопки, а Саша за ноутбуком жмёт цифру <span class="kbd">1–4</span> (или кликает команду мышкой). Если ответили неверно — Саша жмёт «Неверно», и нажимать могут только оставшиеся команды!</p>
+  </div>
+
+  <div class="card">
+    <h3>Вариант Б (Настоящее ТВ-шоу с авто-блокировкой на экране — USB-кнопки к ноутбуку)</h3>
+    <p>Если хочется, чтобы компьютер <strong>сам за долю секунды определял, кто нажал на 0.05 сек раньше</strong>, и сразу высвечивал команду на проекторе:</p>
+    <ul>
+      <li><strong>Готовый набор больших аркадных кнопок 100 мм + USB-энкодер Zero Delay</strong> (Ozon / AliExpress: <em>«большая аркадная кнопка 100мм с подсветкой»</em> 4–6 шт. + плата <em>«Zero Delay USB Arcade Encoder»</em> за ~500 ₽ + удлинители проводов 3–5 м). Собирается на защёлках без пайки за 10 минут!</li>
+      <li><strong>Или беспроводной USB-макропад / радио-кнопки HID</strong> с 2.4 ГГц ресивером в ноутбук.</li>
+      <li><strong>Подключение в КИНОКВИЗЕ за 10 секунд (без сторонних программ!):</strong> нажмите вверху экрана <strong>«🎛️ Кнопки»</strong> → кликните <em>«Назначить»</em> напротив команды → нажмите физическую кнопку. Приложение само распознает и обычные клавиатурные USB-кнопки, и игровые платы <em>Zero Delay Gamepad</em>!</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Вариант В (0 ₽ — вообще без кнопок, можно играть прямо сегодня!)</h3>
+    <p>На стартовом экране или на слайде «Правила» оставьте включённым режим <strong>«🙋 Без кнопок (рука / по очереди)»</strong> — тогда на экране проектора для детей вообще не упоминаются кнопки! Команды спокойно поднимают руку или отвечают по очереди, а Саша выбирает отвечающую команду кликом мыши или цифрами <span class="kbd">1–8</span>. Для вечерней дуэли <strong>21+ / 35+</strong> вдвоём за одним ноутбуком можно также назначить в «🎛️ Кнопки» левый и правый <span class="kbd">Shift</span> (или цифры <span class="kbd">1</span> и <span class="kbd">2</span>).</p>
+  </div>
+
+  <h2>4. Шпаргалка ведущего: все вопросы и ответы (для телефона или печати А4)</h2>
+  <p class="no-print">Выберите нужную возрастную группу перед началом игры — при нажатии <strong>«🖨️ Распечатать»</strong> на бумагу А4 выйдет аккуратная таблица выбранного пакета:</p>
+  <div class="pack-tabs no-print" id="qa-tabs">
+    <button class="pack-tab active" data-pack="6+">Группа 6+ (6–11 лет)</button>
+    <button class="pack-tab" data-pack="12+">Группа 12+ (12–16 лет)</button>
+    <button class="pack-tab" data-pack="21+">Киноманы 21+ (Культ & Ч/Б)</button>
+    <button class="pack-tab" data-pack="35+">Видик & Классика 35+ (VHS & Sci-Fi)</button>
+    <button class="pack-tab" data-pack="ALL">Все 4 программы (124 вопроса)</button>
+  </div>
+  <div id="qa-sheet-container"></div>
+
+  <script src="js/questions.js"></script>
+  <script src="js/questions_adult.js"></script>
+  <script>
+    (function () {
+      var data = window.KinokvizData;
+      var box = document.getElementById("qa-sheet-container");
+      var current = "6+";
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function renderSheet(filter) {
+        current = filter;
+        document.querySelectorAll("#qa-tabs .pack-tab").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-pack") === filter);
+        });
+        var ids = filter === "ALL" ? ["6+", "12+", "21+", "35+"] : [filter];
+        var html = "";
+        ids.forEach(function (pid) {
+          var p = data && data.packs && data.packs[pid];
+          if (!p) return;
+          html += '<div class="qa-pack-block"><h3>🎬 ' + esc(p.label) + " (" + esc(p.ageRange) + ")</h3>";
+          html += "<table><thead><tr><th>Тема</th><th>Цена</th><th>Вопрос</th><th>Правильный ответ и кинофакт</th></tr></thead><tbody>";
+          p.categories.forEach(function (cat) {
+            cat.questions.forEach(function (q, idx) {
+              html += "<tr>";
+              if (idx === 0) {
+                html += '<td rowspan="' + cat.questions.length + '"><strong>' + esc(cat.icon + " " + cat.title) + "</strong></td>";
+              }
+              html += "<td><strong>" + q.points + (q.bonus ? " 🌟" : "") + "</strong></td>";
+              html += "<td>" + esc(q.q) + "</td>";
+              html += '<td><span class="ans-strong">' + esc(q.a) + "</span><br><small>" + esc(q.fact) + "</small></td>";
+              html += "</tr>";
+            });
+          });
+          if (p.finale) {
+            html += '<tr><td><strong>🌟 ФИНАЛ</strong></td><td><strong>+' + p.finale.points + "</strong></td>";
+            html += "<td>" + esc(p.finale.q) + "</td>";
+            html += '<td><span class="ans-strong">' + esc(p.finale.a) + "</span><br><small>" + esc(p.finale.fact) + "</small></td></tr>";
+          }
+          html += "</tbody></table></div>";
+        });
+        box.innerHTML = html;
+      }
+      document.querySelectorAll("#qa-tabs .pack-tab").forEach(function (b) {
+        b.addEventListener("click", function () { renderSheet(b.getAttribute("data-pack")); });
+      });
+      renderSheet(current);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,326 @@
+(function () {
+  const DATA = window.KinokvizData;
+  const ENG = window.KinokvizEngine;
+  const SFX = window.KinokvizAudio;
+  const VFX = window.KinokvizVFX;
+  const SYNC = window.KinokvizSync;
+
+  let state = ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
+  let lastQuestionKey = null;
+  let lastRevealed = false;
+  let lastSlide = "splash";
+  let idleTimer = null;
+
+  function canPlayAudio() {
+    if (!state.soundEnabled) return false;
+    return state.audioTarget === "projector" || state.audioTarget === "both";
+  }
+
+  function playProjectorSound(name, arg) {
+    if (!canPlayAudio() || !SFX) return;
+    SFX.setEnabled(true);
+    SFX.setVolume(typeof state.soundVolume === "number" ? state.soundVolume : 0.85);
+    SFX.playNamed(name, arg);
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function posterForState() {
+    if (state.theme === "calm" || state.packId === "6+") return "assets/poster_calm_kids.jpg";
+    if (state.theme === "neon" || state.packId === "12+") return "assets/poster_magic_cinema.jpg";
+    return "assets/poster_filmstrip_studio.jpg";
+  }
+
+  function getWarmupList() {
+    const isAdult = state.packId === "21+" || state.packId === "35+";
+    if (isAdult && Array.isArray(DATA.adultWarmupPrompts) && DATA.adultWarmupPrompts.length) {
+      return DATA.adultWarmupPrompts;
+    }
+    return DATA.warmupPrompts;
+  }
+
+  function renderProjector() {
+    if (!state || !DATA.packs[state.packId]) return;
+    const theme = state.theme || "calm";
+    document.body.setAttribute("data-theme", theme);
+    if (VFX) {
+      VFX.setTheme(theme);
+      VFX.setEnabled(state.vfxEnabled !== false);
+    }
+    if (SFX) {
+      SFX.setVolume(typeof state.soundVolume === "number" ? state.soundVolume : 0.85);
+      SFX.setAmbience(Boolean(canPlayAudio() && state.ambienceEnabled));
+    }
+
+    document.getElementById("proj-curtain").classList.toggle("hidden", !state.curtainActive);
+
+    document.querySelectorAll(".slide").forEach(function (sec) {
+      sec.classList.toggle("active", sec.id === "slide-" + state.slide);
+    });
+
+    if (state.slide === "podium" && lastSlide !== "podium") {
+      if (VFX) VFX.podiumShow();
+      playProjectorSound("fanfare");
+    }
+    lastSlide = state.slide;
+
+    const pack = DATA.packs[state.packId];
+
+    // Splash
+    document.getElementById("proj-pack-ribbon").textContent = "🎞️ СВОЯ ИГРА • " + pack.label.toUpperCase() + " (" + pack.ageRange + ") 🎞️";
+    document.getElementById("proj-pack-desc").textContent = pack.description;
+    const posterImg = document.getElementById("proj-poster-img");
+    const nextPoster = posterForState();
+    if (posterImg.getAttribute("src") !== nextPoster) posterImg.setAttribute("src", nextPoster);
+
+    const teamsBox = document.getElementById("proj-teams-showcase");
+    teamsBox.innerHTML = "";
+    state.teams.forEach(function (t) {
+      const pill = document.createElement("div");
+      pill.className = "proj-team-pill";
+      pill.style.setProperty("--team-col", t.color);
+      pill.innerHTML = "<span>" + t.icon + "</span><span>" + escapeHtml(t.name) + "</span>";
+      teamsBox.appendChild(pill);
+    });
+
+    // Rules
+    const isCap = state.answerOrderMode === "captain";
+    document.getElementById("proj-rule-order-title").textContent = isCap ? "Капитан озвучивает ответ" : "Отвечаем по очереди цепочкой!";
+    document.getElementById("proj-rule-order-text").textContent = isCap
+      ? "Команда совещается 5 секунд, а ответ громко произносит выбранный капитан!"
+      : "Каждый новый вопрос от команды отвечает следующий участник — играет вся команда без споров!";
+    const isBuzz = state.signalMode === "buzzers";
+    document.getElementById("proj-rule-signal-title").textContent = isBuzz ? "Кто быстрее — того и ход!" : "Очередь и переход хода!";
+    document.getElementById("proj-rule-signal-text").innerHTML = isBuzz
+      ? "Отвечает команда, первой подавшая сигнал! <strong>При ошибке право ответа сразу переходит соперникам!</strong>"
+      : "Отвечает выбранная команда (или кто спокойно поднял руку). <strong>При ошибке ход сразу переходит другой команде!</strong>";
+
+    // Board
+    const sb = document.getElementById("proj-scoreboard");
+    sb.innerHTML = "";
+    state.teams.forEach(function (t, idx) {
+      const card = document.createElement("div");
+      card.className = "score-card" + (state.currentTurnTeamIdx === idx ? " turn-active" : "");
+      card.style.setProperty("--team-col", t.color);
+      card.innerHTML =
+        '<div class="score-left">' +
+          '<div class="score-team-name">' + t.icon + " " + escapeHtml(t.name) + "</div>" +
+          '<div class="score-turn-hint">' + (state.currentTurnTeamIdx === idx ? "🎬 Выбирает вопрос" : "В игре") + "</div>" +
+        "</div>" +
+        '<div class="score-right"><span class="score-val">' + t.score + "</span></div>";
+      sb.appendChild(card);
+    });
+
+    const grid = document.getElementById("proj-board-grid");
+    grid.innerHTML = "";
+    pack.categories.forEach(function (cat, cIdx) {
+      const row = document.createElement("div");
+      row.className = "board-row";
+      const catEl = document.createElement("div");
+      catEl.className = "cat-cell";
+      catEl.innerHTML = '<span class="cat-icon">' + cat.icon + "</span><span>" + escapeHtml(cat.title) + "</span>";
+      row.appendChild(catEl);
+
+      cat.questions.forEach(function (q, qIdx) {
+        const key = cIdx + ":" + qIdx;
+        const played = state.playedCells[key];
+        const cell = document.createElement("div");
+        cell.className = "q-cell" + (played ? " played" : "");
+        if (played) {
+          const w = played.winnerTeamIdx !== null && state.teams[played.winnerTeamIdx];
+          cell.textContent = w ? w.icon + " ✓" : "—";
+        } else {
+          cell.textContent = String(q.points);
+        }
+        row.appendChild(cell);
+      });
+      grid.appendChild(row);
+    });
+
+    // Warmup
+    const wList = getWarmupList();
+    const wIdx = ((state.warmupStepIdx % wList.length) + wList.length) % wList.length;
+    const wItem = wList[wIdx];
+    document.getElementById("proj-warmup-badge").textContent = wItem.badge;
+    document.getElementById("proj-warmup-title").textContent = wItem.title;
+    document.getElementById("proj-warmup-text").textContent = wItem.text;
+
+    // Finale
+    const f = pack.finale;
+    document.getElementById("proj-finale-badge").textContent = "🌟 " + f.title + " (+" + f.points + " БАЛЛОВ)";
+    document.getElementById("proj-finale-q").textContent = f.q;
+    const fRev = Boolean(state.finaleState && state.finaleState.revealed);
+    document.getElementById("proj-finale-answer-box").classList.toggle("hidden", !fRev);
+    document.getElementById("proj-finale-a").textContent = fRev ? f.a : "";
+    document.getElementById("proj-finale-fact").textContent = fRev ? ("🎬 Кинофакт: " + f.fact) : "";
+
+    // Podium
+    const standings = ENG.getStandings(state);
+    const pBox = document.getElementById("proj-podium-list");
+    pBox.innerHTML = "";
+    const medals = ["🥇 1 МЕСТО", "🥈 2 МЕСТО", "🥉 3 МЕСТО"];
+    standings.forEach(function (t, i) {
+      const row = document.createElement("div");
+      row.className = "podium-row" + (i === 0 ? " rank-1" : "");
+      const place = medals[i] || ("🎬 УЧАСТНИК #" + (i + 1));
+      row.innerHTML = "<span>" + place + " — " + t.icon + " " + escapeHtml(t.name) + "</span><span>" + t.score + " баллов</span>";
+      pBox.appendChild(row);
+    });
+
+    renderQuestionOverlay(pack);
+  }
+
+  function renderQuestionOverlay(pack) {
+    const modal = document.getElementById("proj-question-modal");
+    const aq = state.activeQuestion;
+    if (!aq) {
+      modal.classList.add("hidden");
+      lastQuestionKey = null;
+      lastRevealed = false;
+      return;
+    }
+    modal.classList.remove("hidden");
+    const cat = pack.categories[aq.catIdx];
+    const q = cat && cat.questions[aq.qIdx];
+    if (!q) return;
+
+    document.getElementById("proj-modal-cat").textContent = cat.icon + " " + cat.title;
+    document.getElementById("proj-modal-pts").textContent = q.points + " баллов";
+    document.getElementById("proj-modal-bonus").classList.toggle("hidden", !q.bonus);
+    document.getElementById("proj-question-text").textContent = q.q;
+
+    const ts = state.timerSnapshot || { left: 25, total: 25 };
+    const tNum = document.getElementById("proj-timer-num");
+    const tBar = document.getElementById("proj-timer-bar");
+    tNum.textContent = ts.left + "с";
+    tNum.classList.toggle("urgent", ts.left <= 5);
+    tBar.style.width = (ts.total > 0 ? Math.max(0, (ts.left / ts.total) * 100) : 0) + "%";
+
+    const banner = document.getElementById("proj-buzz-banner");
+    const revBox = document.getElementById("proj-answer-reveal");
+
+    if (aq.revealed) {
+      banner.classList.add("hidden");
+      revBox.classList.remove("hidden");
+      const winEl = document.getElementById("proj-winner-banner");
+      if (aq.winnerTeamIdx !== null && state.teams[aq.winnerTeamIdx]) {
+        const wt = state.teams[aq.winnerTeamIdx];
+        winEl.textContent = "🎉 ВЕРНО! +" + (q.points + aq.bonusPoints) + " баллов получает «" + wt.name + "»!";
+        if (!lastRevealed && VFX) VFX.celebrate(wt.color);
+      } else {
+        winEl.textContent = "🎬 Запоминаем правильный ответ!";
+      }
+      document.getElementById("proj-answer-text").textContent = q.a;
+      document.getElementById("proj-fact-text").textContent = "💡 Кинофакт: " + q.fact;
+      lastRevealed = true;
+      lastQuestionKey = aq.key;
+      return;
+    }
+
+    lastRevealed = false;
+    lastQuestionKey = aq.key;
+    revBox.classList.add("hidden");
+    document.getElementById("proj-answer-text").textContent = "";
+    document.getElementById("proj-fact-text").textContent = "";
+    banner.classList.remove("hidden");
+
+    if (aq.answeringTeamIdx !== null && state.teams[aq.answeringTeamIdx]) {
+      const at = state.teams[aq.answeringTeamIdx];
+      banner.style.setProperty("--buzz-col", at.color);
+      banner.textContent = "🎤 ОТВЕЧАЕТ КОМАНДА: " + at.icon + " «" + at.name + "»!";
+    } else if (aq.allTeamsAttempted) {
+      banner.style.setProperty("--buzz-col", "#fbbf24");
+      banner.textContent = "🎬 Все команды дали свои версии! Внимание — правильный ответ...";
+    } else if (aq.attemptedTeams && aq.attemptedTeams.length > 0) {
+      banner.style.setProperty("--buzz-col", "#38bdf8");
+      banner.textContent = "🔄 ПЕРЕХОД ХОДА! Право ответа у других команд!";
+    } else {
+      banner.style.setProperty("--buzz-col", "rgba(251,191,36,0.45)");
+      banner.textContent = state.signalMode === "buzzers"
+        ? "🔔 Внимание на вопрос! Ждём сигнала первой команды..."
+        : "🎬 Внимание на вопрос! Готовим командный ответ...";
+    }
+  }
+
+  function handleSyncEvent(ev) {
+    if (!ev) return;
+    if (ev.type === "buzz" && VFX) {
+      const col = (state.teams[ev.teamIdx] && state.teams[ev.teamIdx].color) || "#fbbf24";
+      VFX.buzzWave(col);
+      playProjectorSound("teamBuzz", ev.teamIdx);
+    } else if (ev.type === "vfx_celebrate" && VFX) {
+      VFX.celebrate(ev.color || "#fbbf24");
+    } else if (ev.type === "sound") {
+      playProjectorSound(ev.name, ev.arg);
+    } else if (ev.type === "clapper_anim") {
+      runProjectorClapper();
+    }
+  }
+
+  function runProjectorClapper() {
+    const topEl = document.getElementById("proj-clapper-top");
+    const cdEl = document.getElementById("proj-clapper-countdown");
+    if (!topEl || !cdEl) return;
+    topEl.classList.add("snapped");
+    playProjectorSound("clapper");
+    const steps = ["3...", "2...", "1...", "🎬 МОТОР!"];
+    let i = 0;
+    const iv = setInterval(function () {
+      if (i < steps.length) {
+        cdEl.textContent = steps[i];
+        playProjectorSound("countdownBeep", i === steps.length - 1);
+        i++;
+      } else {
+        clearInterval(iv);
+        topEl.classList.remove("snapped");
+        cdEl.textContent = "КАМЕРА! МОТОР!";
+      }
+    }, 520);
+  }
+
+  function setupFullscreenAndCursor() {
+    document.getElementById("btn-proj-fullscreen").addEventListener("click", function () {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      } else {
+        document.exitFullscreen().catch(function () {});
+      }
+    });
+    window.addEventListener("dblclick", function () {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      }
+    });
+    const wakeCursor = function () {
+      document.body.classList.remove("idle-cursor");
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { document.body.classList.add("idle-cursor"); }, 2800);
+    };
+    window.addEventListener("mousemove", wakeCursor);
+    wakeCursor();
+  }
+
+  if (VFX) VFX.init("vfx-canvas");
+  setupFullscreenAndCursor();
+
+  if (SYNC) {
+    SYNC.init("projector");
+    SYNC.onState(function (nextState) {
+      if (nextState && nextState.packId) {
+        state = nextState;
+        renderProjector();
+      }
+    });
+    SYNC.onEvent(handleSyncEvent);
+    SYNC.loadInitial(function () { return state; }).then(function (initSt) {
+      if (initSt && initSt.packId) state = initSt;
+      renderProjector();
+    });
+  } else {
+    renderProjector();
+  }
+})();

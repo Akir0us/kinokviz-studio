@@ -1,0 +1,540 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const http = require("node:http");
+const { execFileSync, spawn } = require("node:child_process");
+
+const DATA = require("../js/questions_adult.js");
+const ENG = require("../js/engine.js");
+const { createKinokvizServer } = require("../server.js");
+const doc = require("../lib/doctor_updater.js");
+
+const KINOKVIZ_ROOT = path.resolve(__dirname, "..");
+
+function collectAppFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== "assets" && entry.name !== ".runtime" && entry.name !== "pptx") collectAppFiles(full, out);
+    } else if (/\.(html|css|js|bat|cs|json|md|py)$/i.test(entry.name) || entry.name === ".gitignore") {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+test("Строгий контентный инвариант: ни одного запрещённого слова или эмодзи во всех файлах проекта (включая тесты и лаунчер)", () => {
+  const files = collectAppFiles(KINOKVIZ_ROOT);
+  assert.ok(files.length >= 15, "Должны быть найдены все файлы приложения, сервера, лаунчера и тестов");
+  const wRu = "\u043f\u043e\u043f\u043a\u043e\u0440\u043d";
+  const wEn = "\u0070\u006f\u0070\u0063\u006f\u0072\u006e";
+  const forbiddenEmoji = String.fromCodePoint(0x1F37F);
+  const forbiddenRegex = new RegExp(wRu + "|" + wEn + "|" + forbiddenEmoji, "i");
+
+  for (const f of files) {
+    const text = fs.readFileSync(f, "utf8");
+    assert.equal(
+      forbiddenRegex.test(text),
+      false,
+      `Обнаружено запрещённое слово/эмодзи в файле ${path.relative(KINOKVIZ_ROOT, f)}`
+    );
+  }
+
+  // В детских пакетах 6+ и 12+ и разминке не должно быть аппетитных упоминаний еды/сладостей
+  const kidsFoodRegex = /крабсбургер|бутерброд|мармелад|шоколад|печенье|камамбер|суп с лапшой|супа рамен|заколдованной еды|270 блюд|целый лимон/i;
+  for (const pid of ["6+", "12+"]) {
+    const rawPack = JSON.stringify(DATA.packs[pid]);
+    assert.equal(kidsFoodRegex.test(rawPack), false, `В детском пакете ${pid} остался триггер голода/еды`);
+  }
+  assert.equal(kidsFoodRegex.test(JSON.stringify(DATA.warmupPrompts)), false, "В детской разминке остался триггер еды");
+});
+
+test("База вопросов: все 4 пакета (6+, 12+, 21+, 35+) полные, валидные и по возрастанию цены 100..500", () => {
+  const expectedPacks = ["6+", "12+", "21+", "35+"];
+  assert.deepEqual(Object.keys(DATA.packs), expectedPacks);
+
+  for (const pid of expectedPacks) {
+    const pack = DATA.packs[pid];
+    assert.equal(pack.categories.length, 6, `В пакете ${pid} должно быть 6 категорий`);
+    let bonusCount = 0;
+    const seenQuestions = new Set();
+
+    for (const cat of pack.categories) {
+      assert.ok(cat.id && cat.title && cat.icon);
+      assert.equal(cat.questions.length, 5, `Категория ${cat.id} должна содержать 5 вопросов`);
+      assert.deepEqual(cat.questions.map((q) => q.points), [100, 200, 300, 400, 500]);
+      for (const q of cat.questions) {
+        assert.ok(q.q.length > 15 && q.a.length > 1 && q.fact.length > 15);
+        assert.equal(seenQuestions.has(q.q), false, `Дубликат вопроса: ${q.q}`);
+        seenQuestions.add(q.q);
+        if (q.bonus) bonusCount++;
+      }
+    }
+    assert.ok(bonusCount >= 2, `В пакете ${pid} должно быть минимум 2 бонусных вопроса`);
+    assert.ok(pack.finale && pack.finale.q && pack.finale.a && pack.finale.points === 500);
+  }
+});
+
+test("Команды и граничные значения: от 2 до 8 команд, защита пустых имён и сдвига очереди", () => {
+  const s = ENG.createInitialState(DATA, { packId: "6+", teamCount: 1 });
+  assert.equal(s.teams.length, 2, "Меньше 2 команд ограничивается до 2");
+
+  ENG.setTeamCount(s, 15);
+  assert.equal(s.teams.length, 8, "Больше 8 команд ограничивается до 8");
+
+  s.currentTurnTeamIdx = 7;
+  ENG.setTeamCount(s, 3);
+  assert.equal(s.teams.length, 3);
+  assert.equal(s.currentTurnTeamIdx, 0, "Индекс хода сбрасывается при уменьшении числа команд");
+
+  const oldName = s.teams[0].name;
+  ENG.renameTeam(s, 0, "   ");
+  assert.equal(s.teams[0].name, oldName, "Пустое имя не затирает название команды");
+
+  ENG.renameTeam(s, 0, "А".repeat(60));
+  assert.equal(s.teams[0].name.length, 28, "Слишком длинное имя безопасно обрезается");
+
+  ENG.adjustScore(s, 0, NaN);
+  assert.equal(s.teams[0].score, 0);
+  ENG.adjustScore(s, 0, 100);
+  assert.equal(s.teams[0].score, 100);
+});
+
+test("Кнопки и переход хода: блокировка ответивших неверно и передача права ответа другой команде", () => {
+  const s = ENG.createInitialState(DATA, { packId: "6+", teamCount: 3, penaltyMode: "none" });
+  assert.equal(ENG.openQuestion(s, DATA, 0, 1), true); // 200 баллов
+
+  assert.equal(ENG.buzzTeam(s, 0), true);
+  assert.equal(ENG.buzzTeam(s, 1), false, "Пока отвечает команда 0, команда 1 заблокирована");
+
+  const r1 = ENG.judgeAnswer(s, DATA, false);
+  assert.equal(r1.outcome, "rebound");
+  assert.equal(r1.allTeamsAttempted, false);
+  assert.equal(s.teams[0].score, 0, "В детском режиме штрафа нет");
+  assert.equal(ENG.buzzTeam(s, 0), false, "Ошибшаяся команда 0 не может нажать повторно на этом же вопросе");
+
+  assert.equal(ENG.buzzTeam(s, 2), true, "Право ответа перешло команде 2");
+  const r2 = ENG.judgeAnswer(s, DATA, true);
+  assert.equal(r2.outcome, "correct");
+  assert.equal(s.teams[2].score, 200);
+  assert.equal(s.currentTurnTeamIdx, 2, "Ход перешёл победившей команде 2");
+  ENG.closeQuestion(s);
+
+  assert.equal(ENG.openQuestion(s, DATA, 0, 1), false, "Сыгранная клетка повторно не открывается");
+});
+
+test("Все команды ошиблись, режимы штрафов, бонусная клетка, экватор разминки и финал", () => {
+  const s = ENG.createInitialState(DATA, { packId: "12+", teamCount: 2, penaltyMode: "half" });
+  // В 12+ категория 0 вопрос index 3 (400 баллов) помечен bonus: true (+100 бонус = 500)
+  ENG.openQuestion(s, DATA, 0, 3);
+  ENG.buzzTeam(s, 0);
+  const miss = ENG.judgeAnswer(s, DATA, false);
+  assert.equal(s.teams[0].score, -200, "Штраф half снимает 50% от 400");
+  assert.equal(miss.allTeamsAttempted, false);
+
+  ENG.buzzTeam(s, 1);
+  const missAll = ENG.judgeAnswer(s, DATA, false);
+  assert.equal(missAll.allTeamsAttempted, true, "Обе команды попробовали и ошиблись");
+  assert.equal(ENG.revealWithoutWinner(s, DATA), true);
+  ENG.closeQuestion(s);
+
+  // Доведём число сыгранных клеток до 15 (половина из 30) и проверим сигнал разминки
+  let played = Object.keys(s.playedCells).length;
+  for (let c = 0; c < 6 && played < 15; c++) {
+    for (let q = 0; q < 5 && played < 15; q++) {
+      if (ENG.openQuestion(s, DATA, c, q)) {
+        assert.equal(s.warmupSuggested, false);
+        ENG.buzzTeam(s, 1);
+        ENG.judgeAnswer(s, DATA, true);
+        ENG.closeQuestion(s);
+        played++;
+      }
+    }
+  }
+  assert.equal(played, 15);
+  assert.equal(s.warmupSuggested, true, "На 15-м вопросе автоматически предлагается кино-разминка");
+
+  // Финальный вопрос (идемпотентное переключение +500 / отмена)
+  const before = s.teams[0].score;
+  ENG.toggleFinaleAward(s, DATA, 0);
+  assert.equal(s.teams[0].score, before + 500);
+  ENG.toggleFinaleAward(s, DATA, 0);
+  assert.equal(s.teams[0].score, before);
+});
+
+test("Отмена случайного нажатия (unbuzz), возврат штрафа при отмене вопроса (cancelQuestion) и смена числа команд во время вопроса", () => {
+  const s = ENG.createInitialState(DATA, { packId: "21+", teamCount: 4, penaltyMode: "half" });
+  assert.equal(ENG.openQuestion(s, DATA, 0, 3), true); // 400 баллов
+
+  // Саша случайно нажала команду 0 -> отменяем выбор без штрафа и блокировки
+  assert.equal(ENG.buzzTeam(s, 0), true);
+  assert.equal(ENG.unbuzzTeam(s), true);
+  assert.equal(s.activeQuestion.answeringTeamIdx, null);
+  assert.equal(s.teams[0].score, 0);
+  assert.equal(ENG.buzzTeam(s, 0), true, "После unbuzz команда 0 не заблокирована");
+
+  // Команда 0 ошибается (-200), затем вопрос закрывают кнопкой ✕ без розыгрыша -> штраф возвращается
+  ENG.judgeAnswer(s, DATA, false);
+  assert.equal(s.teams[0].score, -200);
+  ENG.cancelQuestion(s);
+  assert.equal(s.teams[0].score, 0, "Отмена неразыгранного вопроса возвращает списанный штраф");
+  assert.equal(s.playedCells["0:3"], undefined);
+
+  // Уменьшение числа команд при активном ответе команды 3 и отмеченном финале команды 3 не ломает движок
+  ENG.toggleFinaleAward(s, DATA, 3);
+  ENG.openQuestion(s, DATA, 0, 3);
+  ENG.buzzTeam(s, 3);
+  ENG.setTeamCount(s, 2);
+  assert.equal(s.activeQuestion.answeringTeamIdx, null);
+  assert.equal(s.finaleState.awardedTeams[3], undefined);
+  assert.equal(ENG.judgeAnswer(s, DATA, true), null);
+});
+
+test("Все 4 кино-стиля, режим без кнопок, визуальные ассеты и автономный двухэкранный комплект Windows", () => {
+  const s = ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
+  assert.equal(s.theme, "calm", "Для 6+ по умолчанию выбран спокойный детский стиль calm");
+  assert.equal(s.signalMode, "hand", "Для 6+ по умолчанию включён режим без кнопок");
+
+  for (const th of ["calm", "studio", "neon", "noir"]) {
+    ENG.setTheme(s, th);
+    assert.equal(s.theme, th);
+  }
+  ENG.setSignalMode(s, "buzzers");
+  assert.equal(s.signalMode, "buzzers");
+  ENG.setSignalMode(s, "hand");
+  assert.equal(s.signalMode, "hand");
+
+  for (const asset of [
+    "theme_calm.jpg", "theme_studio.jpg", "theme_neon.jpg", "theme_noir.jpg",
+    "poster_calm_kids.jpg", "poster_magic_cinema.jpg", "poster_filmstrip_studio.jpg", "kinokviz.ico"
+  ]) {
+    assert.equal(fs.existsSync(path.join(KINOKVIZ_ROOT, "assets", asset)), true, `Отсутствует ассет ${asset}`);
+  }
+  for (const rel of [
+    "КИНОКВИЗ.exe", "Запустить_КИНОКВИЗ.bat", "ЛЕЧЕНИЕ_КИНОКВИЗ.bat", ".gitignore",
+    "server.js", "index.html", "projector.html", "doctor.html", "launcher/Program.cs"
+  ]) {
+    assert.equal(fs.existsSync(path.join(KINOKVIZ_ROOT, rel)), true, `Отсутствует обязательный файл ${rel}`);
+  }
+});
+
+test("DOM-контракт Пульта (index.html + app.js), Проектора (projector.html + projector.js) и Доктора (doctor.html)", () => {
+  const html = fs.readFileSync(path.join(KINOKVIZ_ROOT, "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(KINOKVIZ_ROOT, "js", "app.js"), "utf8");
+  const ids = [...app.matchAll(/getElementById\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 45);
+  for (const id of new Set(ids)) {
+    assert.equal(html.includes(`id="${id}"`), true, `В index.html не найден id="${id}"`);
+  }
+
+  const pHtml = fs.readFileSync(path.join(KINOKVIZ_ROOT, "projector.html"), "utf8");
+  const pJs = fs.readFileSync(path.join(KINOKVIZ_ROOT, "js", "projector.js"), "utf8");
+  const pIds = [...pJs.matchAll(/getElementById\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.ok(pIds.length >= 25);
+  for (const id of new Set(pIds)) {
+    assert.equal(pHtml.includes(`id="${id}"`), true, `В projector.html не найден id="${id}"`);
+  }
+
+  const dHtml = fs.readFileSync(path.join(KINOKVIZ_ROOT, "doctor.html"), "utf8");
+  for (const id of ["healCode", "repoInput", "out"]) {
+    assert.equal(dHtml.includes(`id="${id}"`), true, `В doctor.html не найден id="${id}"`);
+  }
+});
+
+function httpJson(baseUrl, reqPath, method = "GET", bodyObj = undefined) {
+  return new Promise((resolve, reject) => {
+    const payload = bodyObj !== undefined ? Buffer.from(JSON.stringify(bodyObj), "utf8") : null;
+    const u = new URL(reqPath, baseUrl);
+    const req = http.request({
+      hostname: u.hostname,
+      port: u.port,
+      path: u.pathname + u.search,
+      method,
+      headers: payload ? { "Content-Type": "application/json", "Content-Length": payload.length } : {}
+    }, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        let json = null;
+        try { json = JSON.parse(raw); } catch (_) {}
+        resolve({ status: res.statusCode, headers: res.headers, raw, json });
+      });
+    });
+    req.on("error", reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+test("Локальный HTTP + SSE сервер: статика, защита .runtime/.git, 2 изолированных профиля экранов и real-time синхронизация", async () => {
+  const tmpRuntime = fs.mkdtempSync(path.join(os.tmpdir(), "kvz-rt-"));
+  const inst = createKinokvizServer({ rootDir: KINOKVIZ_ROOT, runtimeDir: tmpRuntime, noLaunch: true });
+  await new Promise((resolve) => inst.server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${inst.server.address().port}`;
+
+  try {
+    const health = await httpJson(baseUrl, "/api/health");
+    assert.equal(health.status, 200);
+    assert.equal(health.json.ok, true);
+    assert.equal(health.json.projectorCount, 0);
+
+    for (const page of ["/", "/projector.html", "/doctor.html"]) {
+      const r = await httpJson(baseUrl, page);
+      assert.equal(r.status, 200, `Страница ${page} должна отдаваться со статусом 200`);
+    }
+
+    for (const blocked of ["/.runtime/state.json", "/.RUNTIME/state.json", "/.Runtime/settings.json", "/.git/config"]) {
+      const r = await httpJson(baseUrl, blocked);
+      assert.equal(r.status, 403, `Служебный путь ${blocked} должен блокироваться (403)`);
+    }
+
+    const launchRes = await httpJson(baseUrl, "/api/screens/launch", "POST", { mode: "dual", layout: "split", dryRun: true });
+    assert.equal(launchRes.status, 200);
+    assert.equal(launchRes.json.ok, true);
+    assert.equal(launchRes.json.windows.length, 2);
+    assert.notEqual(
+      launchRes.json.windows[0].profileDir,
+      launchRes.json.windows[1].profileDir,
+      "Пульт и Проектор обязаны иметь изолированные Chromium profileDir для точного позиционирования на 2 мониторах"
+    );
+
+    const ssePackets = [];
+    const sseConn = await new Promise((resolve, reject) => {
+      const req = http.get(`${baseUrl}/api/events?role=projector&sender=proj_test`, (res) => {
+        let buf = "";
+        res.on("data", (chunk) => {
+          buf += chunk.toString("utf8");
+          const parts = buf.split("\n\n");
+          buf = parts.pop();
+          for (const frame of parts) {
+            const line = frame.split("\n").find((l) => l.startsWith("data: "));
+            if (line) ssePackets.push(JSON.parse(line.slice(6)));
+          }
+          if (ssePackets.length === 1) resolve({ req, res });
+        });
+      });
+      req.on("error", reject);
+    });
+
+    const stAfterConnect = await httpJson(baseUrl, "/api/state");
+    assert.equal(stAfterConnect.json.projectorCount, 1);
+
+    const nextState = ENG.createInitialState(DATA, { packId: "12+", teamCount: 4 });
+    nextState.teams[0].score = 400;
+    await httpJson(baseUrl, "/api/state", "POST", { sender: "op_test", state: nextState, event: { type: "buzz", teamIdx: 0 } });
+    await httpJson(baseUrl, "/api/event", "POST", { sender: "op_test", event: { type: "clapper_anim" } });
+    await new Promise((r) => setTimeout(r, 60));
+
+    assert.ok(ssePackets.some((p) => p.state && p.state.packId === "12+" && p.state.teams[0].score === 400));
+    assert.ok(ssePackets.some((p) => p.event && p.event.type === "clapper_anim"));
+
+    sseConn.req.destroy();
+    await new Promise((r) => setTimeout(r, 60));
+    const stAfterClose = await httpJson(baseUrl, "/api/state");
+    assert.equal(stAfterClose.json.projectorCount, 0);
+  } finally {
+    await inst.close();
+    fs.rmSync(tmpRuntime, { recursive: true, force: true });
+  }
+});
+
+test("Доктор и GitHub-апдейтер: диагностика 124 вопросов, мягкое лечение без потери счёта, KVZ-HEAL, восстановление файлов, обновление и откат", async () => {
+  const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "kvz-doc-"));
+  const rootCopy = path.join(sandbox, "app");
+  const rtDir = path.join(sandbox, "rt");
+  const remoteDir = path.join(sandbox, "remote");
+  fs.mkdirSync(rootCopy, { recursive: true });
+  fs.mkdirSync(remoteDir, { recursive: true });
+
+  for (const rel of doc.UPDATABLE_FILES) {
+    const src = path.join(KINOKVIZ_ROOT, rel);
+    for (const base of [rootCopy, remoteDir]) {
+      const dst = path.join(base, rel);
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.copyFileSync(src, dst);
+    }
+  }
+  fs.writeFileSync(path.join(remoteDir, "version.json"), JSON.stringify({ app: "KINOKVIZ Studio", version: "2.3.0", channel: "stable" }, null, 2));
+  fs.appendFileSync(path.join(remoteDir, "server.js"), "\n// remote-v2.3.0-marker\n");
+  fs.writeFileSync(path.join(remoteDir, "doctor_prescription.json"), JSON.stringify({ active: true, theme: "noir", adjustScores: { "1": 250 } }));
+
+  const mockRemote = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname).replace(/^\/+/, "");
+    const fp = path.join(remoteDir, rel);
+    if (!fs.existsSync(fp)) { res.writeHead(404); return res.end("404"); }
+    res.writeHead(200);
+    fs.createReadStream(fp).pipe(res);
+  });
+  await new Promise((r) => mockRemote.listen(0, "127.0.0.1", r));
+  const remoteUrl = `http://127.0.0.1:${mockRemote.address().port}/version.json`;
+
+  const inst = createKinokvizServer({ rootDir: rootCopy, runtimeDir: rtDir, noLaunch: true });
+  await new Promise((r) => inst.server.listen(0, "127.0.0.1", r));
+  const baseUrl = `http://127.0.0.1:${inst.server.address().port}`;
+
+  try {
+    const defSettings = await httpJson(baseUrl, "/api/settings");
+    assert.equal(defSettings.json.settings.repo, "Akir0us/kinokviz-studio");
+    assert.equal(defSettings.json.settings.subdir, "");
+    const defBases = doc.resolveCandidateBases(defSettings.json.settings, {}, rootCopy);
+    assert.deepEqual(defBases, [
+      "https://raw.githubusercontent.com/Akir0us/kinokviz-studio/main/",
+      "https://raw.githubusercontent.com/Akir0us/kinokviz-studio/main/kinokviz/"
+    ]);
+
+    const d1 = await httpJson(baseUrl, "/api/doctor/diagnose");
+    assert.equal(d1.json.healthy, true);
+    assert.equal(d1.json.filesChecked, doc.UPDATABLE_FILES.length);
+    assert.equal(d1.json.totalQuestions, 124);
+
+    const stuck = ENG.createInitialState(DATA, { packId: "21+", teamCount: 3 });
+    stuck.teams[0].score = 350;
+    stuck.teams[1].score = 200;
+    stuck.curtainActive = true;
+    ENG.openQuestion(stuck, DATA, 0, 2);
+    await httpJson(baseUrl, "/api/state", "POST", { sender: "test", state: stuck });
+
+    const soft = await httpJson(baseUrl, "/api/doctor/heal", "POST", { action: "soft_heal" });
+    assert.equal(soft.json.ok, true);
+    assert.deepEqual(inst.getState().teams.map((t) => t.score), [350, 200, 0]);
+    assert.equal(inst.getState().activeQuestion, null);
+    assert.equal(inst.getState().curtainActive, false);
+
+    const code = doc.encodeHealCode({ theme: "neon", adjustScores: { "0": 150 }, slide: "board", reload: false });
+    const healed = await httpJson(baseUrl, "/api/doctor/heal", "POST", { action: "apply_code", code });
+    assert.equal(healed.json.ok, true);
+    assert.equal(inst.getState().teams[0].score, 500);
+    assert.equal(inst.getState().theme, "neon");
+
+    fs.writeFileSync(path.join(rootCopy, "doctor.html"), "corrupted");
+    const dBad = await httpJson(baseUrl, "/api/doctor/diagnose");
+    assert.ok(dBad.json.modifiedFromBaseline.includes("doctor.html"));
+    const rep = await httpJson(baseUrl, "/api/doctor/heal", "POST", { action: "repair_files" });
+    assert.ok(rep.json.restoredFiles.includes("doctor.html"));
+
+    await httpJson(baseUrl, "/api/settings", "POST", { repo: remoteUrl });
+    const rx = await httpJson(baseUrl, "/api/doctor/heal", "POST", { action: "check_remote_prescription" });
+    assert.equal(rx.json.applied, true);
+    assert.equal(inst.getState().teams[1].score, 450);
+
+    const chk = await httpJson(baseUrl, "/api/update/check", "POST", { repo: remoteUrl });
+    assert.equal(chk.json.updateAvailable, true);
+    assert.equal(chk.json.remoteVersion, "2.3.0");
+
+    const appUpd = await httpJson(baseUrl, "/api/update/apply", "POST", { repo: remoteUrl });
+    assert.equal(appUpd.json.ok, true);
+    assert.equal(appUpd.json.version, "2.3.0");
+    assert.ok(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.3.0-marker"));
+
+    const rb = await httpJson(baseUrl, "/api/update/rollback", "POST", {});
+    assert.equal(rb.json.ok, true);
+    assert.equal(rb.json.version, "2.2.0");
+    assert.equal(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.3.0-marker"), false);
+  } finally {
+    await inst.close();
+    await new Promise((r) => mockRemote.close(r));
+    fs.rmSync(sandbox, { recursive: true, force: true });
+  }
+});
+
+test("Нативный Windows-лаунчер КИНОКВИЗ.exe: проверка автоопределения сервера, Node, браузера и экранов (--dry-run / --doctor)", () => {
+  const exePath = path.join(KINOKVIZ_ROOT, "КИНОКВИЗ.exe");
+  const outDual = JSON.parse(execFileSync(exePath, ["--dry-run"], { encoding: "utf8" }).trim());
+  assert.equal(outDual.ok, true);
+  assert.equal(outDual.mode, "dual");
+  assert.equal(outDual.serverJsExists, true);
+  assert.equal(outDual.builtinServer, true);
+  assert.equal(outDual.defaultRepo, "Akir0us/kinokviz-studio");
+  assert.ok(outDual.screensCount >= 1);
+
+  const outDoc = JSON.parse(execFileSync(exePath, ["--doctor", "--dry-run"], { encoding: "utf8" }).trim());
+  assert.equal(outDoc.ok, true);
+  assert.equal(outDoc.mode, "doctor");
+});
+
+test("Встроенный C# сервер внутри КИНОКВИЗ.exe (--serve-builtin, без Node.js): HTTP+SSE, кириллица, Доктор, настройки Akir0us/kinokviz-studio и чистый shutdown", async () => {
+  const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "kvz-cs-"));
+  for (const rel of doc.UPDATABLE_FILES) {
+    const dst = path.join(sandbox, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(path.join(KINOKVIZ_ROOT, rel), dst);
+  }
+  const exeSandbox = path.join(sandbox, "КИНОКВИЗ.exe");
+  fs.copyFileSync(path.join(KINOKVIZ_ROOT, "КИНОКВИЗ.exe"), exeSandbox);
+
+  const probeSrv = http.createServer();
+  await new Promise((r) => probeSrv.listen(0, "127.0.0.1", r));
+  const freePort = probeSrv.address().port;
+  await new Promise((r) => probeSrv.close(r));
+
+  const child = spawn(exeSandbox, ["--serve-builtin", "--no-browser", "--port", String(freePort)], {
+    cwd: sandbox,
+    stdio: "ignore",
+    windowsHide: true
+  });
+  const baseUrl = `http://127.0.0.1:${freePort}`;
+
+  try {
+    let health = null;
+    for (let i = 0; i < 30; i++) {
+      try {
+        const r = await httpJson(baseUrl, "/api/health");
+        if (r.status === 200 && r.json && r.json.ok) { health = r; break; }
+      } catch (_) {}
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    assert.ok(health && health.json, "Встроенный C# сервер должен подняться на выделенном порту");
+    assert.equal(health.json.engine, "csharp-builtin");
+    assert.equal(health.json.app, "KINOKVIZ Studio");
+
+    const cfg = await httpJson(baseUrl, "/api/settings");
+    assert.equal(cfg.status, 200);
+    assert.equal(cfg.json.settings.repo, "Akir0us/kinokviz-studio");
+
+    const cyrPage = await httpJson(baseUrl, "/" + encodeURIComponent("ПРОГРАММА_И_КНОПКИ.html"));
+    assert.equal(cyrPage.status, 200);
+    assert.ok(cyrPage.raw.includes("КИНОКВИЗ"), "Кириллический HTML-файл должен корректно отдаваться в UTF-8");
+
+    const blocked = await httpJson(baseUrl, "/.runtime/state.json");
+    assert.equal(blocked.status, 403);
+
+    const customSt = ENG.createInitialState(DATA, { packId: "35+", teamCount: 3 });
+    customSt.teams[0].score = 700;
+    customSt.curtainActive = true;
+    ENG.openQuestion(customSt, DATA, 0, 1);
+    const postSt = await httpJson(baseUrl, "/api/state", "POST", { sender: "cs_test", state: customSt });
+    assert.equal(postSt.json.ok, true);
+
+    const getSt = await httpJson(baseUrl, "/api/state");
+    assert.equal(getSt.json.state.packId, "35+");
+    assert.equal(getSt.json.state.teams[0].score, 700);
+
+    const diag = await httpJson(baseUrl, "/api/doctor/diagnose");
+    assert.equal(diag.json.ok, true);
+    assert.equal(diag.json.healthy, true);
+    assert.equal(diag.json.questionCount, 124);
+    assert.equal(diag.json.packCount, 4);
+
+    const healRes = await httpJson(baseUrl, "/api/doctor/heal", "POST", { action: "soft_heal" });
+    assert.equal(healRes.json.ok, true);
+    const healedSt = await httpJson(baseUrl, "/api/state");
+    assert.equal(healedSt.json.state.teams[0].score, 700, "Очки команд сохранены при soft_heal");
+    assert.equal(healedSt.json.state.activeQuestion, null);
+    assert.equal(healedSt.json.state.curtainActive, false);
+
+    const stopRes = await httpJson(baseUrl, "/api/shutdown", "POST", {});
+    assert.equal(stopRes.status, 200);
+    assert.equal(stopRes.json.ok, true);
+    await new Promise((resolve) => {
+      const t = setTimeout(resolve, 1500);
+      child.once("exit", () => { clearTimeout(t); resolve(); });
+    });
+  } finally {
+    try { if (child.exitCode === null) child.kill(); } catch (_) {}
+    await new Promise((r) => setTimeout(r, 120));
+    fs.rmSync(sandbox, { recursive: true, force: true });
+  }
+});

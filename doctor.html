@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>КИНОКВИЗ Studio — Автономный пульт Доктора и Обновлений</title>
+  <link rel="icon" href="assets/kinokviz.ico" />
+  <style>
+    body { margin:0; padding:24px; background:#070d1c; color:#f8fafc; font-family:"Segoe UI",system-ui,sans-serif; }
+    .wrap { max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+    .card { background:#0f1a34; border:1px solid rgba(251,191,36,0.35); border-radius:16px; padding:18px 20px; }
+    h1 { margin:0 0 6px; font-size:24px; color:#fbbf24; }
+    h2 { margin:0 0 10px; font-size:16px; color:#38bdf8; }
+    .btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+    button { padding:10px 15px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:#1e293b; color:#fff; font-weight:700; cursor:pointer; }
+    button.primary { background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#090d16; border:none; }
+    button.heal { background:linear-gradient(135deg,#22c55e,#16a34a); color:#051b0e; border:none; }
+    input { padding:9px 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.25); background:#081022; color:#fff; width:100%; box-sizing:border-box; margin-top:6px; }
+    pre { background:#040812; border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:12px; overflow:auto; max-height:280px; font-size:12px; white-space:pre-wrap; }
+    a { color:#fbbf24; font-weight:700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>🩺 КИНОКВИЗ Доктор — Дистанционное лечение и Обновление</h1>
+      <div>Аварийная панель восстановления работает даже отдельно от игрового интерфейса. <a href="/">← Открыть Пульт ведущего</a> • <a href="/projector.html" target="_blank">Открыть Экран проектора</a></div>
+    </div>
+
+    <div class="card">
+      <h2>1. Диагностика и Самолечение в 1 клик</h2>
+      <div class="btns">
+        <button class="primary" onclick="runDiag()">🔍 Полная диагностика</button>
+        <button class="heal" onclick="runHeal('soft_heal')">🩹 Мягкое лечение (сохранить очки!)</button>
+        <button onclick="runHeal('reopen_screens')">🖥️ Пересобрать 2 экрана</button>
+        <button onclick="runHeal('repair_files')">🔧 Восстановить файлы</button>
+        <button onclick="runHeal('check_remote_prescription')">📡 Рецепт лечения с GitHub</button>
+        <button onclick="copyReport()">📋 Скопировать отчёт</button>
+      </div>
+      <input id="healCode" placeholder="Вставьте код лечения от разработчика (KVZ-HEAL:...)" />
+      <div class="btns">
+        <button onclick="applyCode()">💊 Применить код лечения</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Дистанционное обновление с GitHub</h2>
+      <input id="repoInput" value="Akir0us/kinokviz-studio" placeholder="GitHub репозиторий (по умолчанию: Akir0us/kinokviz-studio) или URL version.json" />
+      <div class="btns">
+        <button onclick="saveRepo()">💾 Сохранить адрес</button>
+        <button class="primary" onclick="checkUpd()">☁️ Проверить обновление</button>
+        <button class="heal" onclick="applyUpd()">⬇️ Установить обновление</button>
+        <button onclick="rollbackUpd()">⏪ Откатить из бэкапа</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Журнал операций</h2>
+      <pre id="out">Готов к диагностике...</pre>
+    </div>
+  </div>
+  <script>
+    let lastReportText = "";
+    function log(obj) {
+      const txt = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+      lastReportText = txt;
+      document.getElementById("out").textContent = txt;
+    }
+    async function api(url, method, body) {
+      const r = await fetch(url, {
+        method: method || "GET",
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined
+      });
+      return r.json();
+    }
+    async function init() {
+      try {
+        const st = await api("/api/settings");
+        if (st && st.settings && st.settings.repo) document.getElementById("repoInput").value = st.settings.repo;
+        else if (!document.getElementById("repoInput").value) document.getElementById("repoInput").value = "Akir0us/kinokviz-studio";
+        await runDiag();
+      } catch (e) { log("Сервер не отвечает: " + e.message); }
+    }
+    async function runDiag() { log(await api("/api/doctor/diagnose")); }
+    async function runHeal(action) { log(await api("/api/doctor/heal", "POST", { action: action })); }
+    async function applyCode() {
+      const code = document.getElementById("healCode").value.trim();
+      if (!code) return;
+      log(await api("/api/doctor/heal", "POST", { action: "apply_code", code: code }));
+    }
+    async function saveRepo() {
+      const repo = document.getElementById("repoInput").value.trim();
+      log(await api("/api/settings", "POST", { repo: repo }));
+    }
+    async function checkUpd() {
+      await saveRepo();
+      log(await api("/api/update/check", "POST", { repo: document.getElementById("repoInput").value.trim() }));
+    }
+    async function applyUpd() {
+      await saveRepo();
+      log(await api("/api/update/apply", "POST", { repo: document.getElementById("repoInput").value.trim() }));
+    }
+    async function rollbackUpd() { log(await api("/api/update/rollback", "POST", {})); }
+    function copyReport() {
+      if (navigator.clipboard && lastReportText) navigator.clipboard.writeText(lastReportText);
+    }
+    init();
+  </script>
+</body>
+</html>

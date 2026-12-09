@@ -1,0 +1,9 @@
+{
+  "app": "KINOKVIZ Studio",
+  "version": "2.2.0",
+  "channel": "stable",
+  "buildDate": "2026-12-09",
+  "defaultRepo": "Akir0us/kinokviz-studio",
+  "branch": "main",
+  "subdir": ""
+}

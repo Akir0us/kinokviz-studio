@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>КИНОКВИЗ — ЭКРАН ПРОЕКТОРА (ЗАЛ)</title>
+  <link rel="icon" href="assets/kinokviz.ico" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/studio.css" />
+</head>
+<body class="projector-screen" data-theme="calm">
+  <div class="filmstrip-rail filmstrip-top" aria-hidden="true"></div>
+  <div class="bg-stage" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+
+  <div class="proj-status-badge">
+    <button class="tool-btn" id="btn-proj-fullscreen" title="Во весь экран (F11)">⛶ Полный экран (F11)</button>
+  </div>
+
+  <main class="stage-container">
+    <!-- СЛАЙД 1: БОЛЬШАЯ АФИША НА ЭКРАНЕ ЗАЛА -->
+    <section class="slide active" id="slide-splash">
+      <div class="proj-hero-wrap">
+        <div>
+          <div class="hero-kicker">МАСТЕР-КЛАСС «СНИМИ КИНО» • БОЛЬШОЙ ЭКРАН</div>
+          <h1 class="hero-title" style="font-size:clamp(54px,7vw,96px); text-align:left;">КИНОКВИЗ</h1>
+          <div class="hero-ribbon" id="proj-pack-ribbon" style="justify-content:flex-start;">🎞️ СВОЯ ИГРА 🎞️</div>
+          <p class="slide-lead" id="proj-pack-desc" style="text-align:left; margin-top:14px; max-width:680px;"></p>
+          <div class="proj-teams-showcase" id="proj-teams-showcase"></div>
+        </div>
+        <div class="proj-poster-frame">
+          <img id="proj-poster-img" src="assets/poster_calm_kids.jpg" alt="Афиша Киноквиза" />
+        </div>
+      </div>
+    </section>
+
+    <!-- СЛАЙД 2: ПРАВИЛА ДЛЯ ЗАЛА -->
+    <section class="slide" id="slide-rules">
+      <div class="slide-header">
+        <span class="slide-badge">ПРАВИЛА ИГРЫ • ВНИМАНИЕ НА ЭКРАН</span>
+        <h2 class="slide-title">КАК МЫ ИГРАЕМ В КИНОКВИЗ</h2>
+        <p class="slide-lead">Дружная атмосфера на съёмочной площадке — болеем за своих и уважаем соперников!</p>
+      </div>
+      <div class="rules-cards">
+        <article class="rule-box">
+          <div class="rule-num">1</div>
+          <h3 id="proj-rule-order-title">Отвечаем дружно!</h3>
+          <p class="rule-text" id="proj-rule-order-text"></p>
+        </article>
+        <article class="rule-box">
+          <div class="rule-num">2</div>
+          <h3>Темы и цена от 100 до 500</h3>
+          <p class="rule-text">Выбираем категорию и стоимость вопроса: <strong>100</strong> — лёгкий старт, <strong>500</strong> — супер-знаток! Ищите клетки <strong>«🌟 Счастливый дубль» (+100 бонус)</strong>!</p>
+        </article>
+        <article class="rule-box">
+          <div class="rule-num">3</div>
+          <h3 id="proj-rule-signal-title">Переход хода!</h3>
+          <p class="rule-text" id="proj-rule-signal-text"></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- СЛАЙД 3: ХЛОПУШКА -->
+    <section class="slide" id="slide-luck">
+      <div class="luck-wrap">
+        <div class="clapper-widget" id="proj-clapper-widget">
+          <div class="clapper-top" id="proj-clapper-top"></div>
+          <div class="clapper-body">
+            <div class="clapper-meta">ПРОЕКТ: «СНИМИ КИНО» • ДУБЛЬ №1</div>
+            <div class="clapper-wish">ЖЕЛАЕМ УДАЧИ!</div>
+            <div class="clapper-countdown" id="proj-clapper-countdown">КАМЕРА! МОТОР!</div>
+          </div>
+        </div>
+        <p class="luck-sub">Тишина на съёмочной площадке! Съёмка начинается!</p>
+      </div>
+    </section>
+
+    <!-- СЛАЙД 4: СЕТКА ВОПРОСОВ И ТАБЛО ЗАЛА -->
+    <section class="slide" id="slide-board">
+      <div class="scoreboard" id="proj-scoreboard"></div>
+      <div class="board-grid" id="proj-board-grid"></div>
+    </section>
+
+    <!-- СЛАЙД РАЗМИНКИ -->
+    <section class="slide" id="slide-warmup">
+      <div class="warmup-card">
+        <span class="slide-badge" id="proj-warmup-badge">🎬 ДУБЛЬ 1</span>
+        <h2 class="warmup-title" id="proj-warmup-title">КАСТИНГ!</h2>
+        <p class="warmup-text" id="proj-warmup-text"></p>
+      </div>
+    </section>
+
+    <!-- СЛАЙД ФИНАЛА -->
+    <section class="slide" id="slide-finale">
+      <div class="finale-card">
+        <span class="slide-badge" id="proj-finale-badge">🌟 ФИНАЛЬНЫЙ ДУБЛЬ (+500 БАЛЛОВ)</span>
+        <h2 class="finale-q" id="proj-finale-q"></h2>
+        <div class="finale-answer-box hidden" id="proj-finale-answer-box">
+          <div class="answer-label">ПРАВИЛЬНЫЙ ОТВЕТ:</div>
+          <div class="answer-value" id="proj-finale-a"></div>
+          <div class="answer-fact" id="proj-finale-fact"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЛАЙД ПЬЕДЕСТАЛА И НАГРАЖДЕНИЯ -->
+    <section class="slide" id="slide-podium">
+      <div class="podium-wrap">
+        <span class="slide-badge">🏆 СЪЁМКА ОКОНЧЕНА! АПЛОДИСМЕНТЫ!</span>
+        <h2 class="slide-title">ЗОЛОТАЯ ХЛОПУШКА КИНОКВИЗА</h2>
+        <p class="slide-lead">Блестящая игра! А совсем скоро на экране — премьера вашего фильма!</p>
+        <div class="podium-list" id="proj-podium-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ОКНО ВОПРОСА ДЛЯ ЗРИТЕЛЕЙ (БЕЗ СПОЙЛЕРОВ И КНОПОК СУДЬИ) -->
+  <div class="modal-backdrop hidden" id="proj-question-modal" role="dialog" aria-modal="true">
+    <div class="modal-film-card">
+      <div class="modal-top">
+        <div class="modal-cat-info">
+          <span id="proj-modal-cat">Категория</span>
+          <span class="modal-pts-badge" id="proj-modal-pts">100</span>
+          <span class="bonus-pill hidden" id="proj-modal-bonus">🌟 СЧАСТЛИВЫЙ ДУБЛЬ (+100 БОНУС!)</span>
+        </div>
+        <div class="timer-controls">
+          <span class="timer-num" id="proj-timer-num">25с</span>
+        </div>
+      </div>
+      <div class="timer-track"><div class="timer-bar" id="proj-timer-bar"></div></div>
+      <div class="modal-question-text" id="proj-question-text" style="font-size:clamp(26px,3.2vw,44px); padding:18px 8px;"></div>
+      <div class="proj-buzz-banner" id="proj-buzz-banner"></div>
+
+      <div class="answer-reveal hidden" id="proj-answer-reveal">
+        <div class="answer-winner-banner" id="proj-winner-banner"></div>
+        <div class="answer-label">ПРАВИЛЬНЫЙ ОТВЕТ:</div>
+        <div class="answer-value" id="proj-answer-text"></div>
+        <div class="answer-fact" id="proj-fact-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- КИНО-ЗАНАВЕС (ВКЛЮЧАЕТСЯ С ПУЛЬТА ВЕДУЩЕГО) -->
+  <div class="cinema-curtain hidden" id="proj-curtain">
+    <div class="curtain-emblem">🎬</div>
+    <div class="curtain-title">МАСТЕР-КЛАСС «СНИМИ КИНО»</div>
+    <div class="curtain-sub">Приготовьтесь — сейчас начнётся следующий дубль!</div>
+  </div>
+
+  <div class="filmstrip-rail filmstrip-bottom" aria-hidden="true"></div>
+
+  <script src="js/questions.js"></script>
+  <script src="js/questions_adult.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/vfx.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/projector.js"></script>
+</body>
+</html>

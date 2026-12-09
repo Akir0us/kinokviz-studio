@@ -1,0 +1,19 @@
+# Локальные runtime-данные, бэкапы обновлений и профили окон браузера
+.runtime/
+*.log
+*.tmp
+.env*
+*.key
+*.pem
+*.p12
+*.db*
+*.sqlite*
+*.pdf
+*.docx
+*.xlsx
+*.pptx
+docs/
+_archive/
+tmp/
+Thumbs.db
+Desktop.ini

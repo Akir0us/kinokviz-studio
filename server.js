@@ -1,0 +1,383 @@
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const DATA = require("./js/questions_adult.js");
+const ENG = require("./js/engine.js");
+const screens = require("./lib/screens.js");
+const doc = require("./lib/doctor_updater.js");
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml"
+};
+
+function readJsonSafe(filePath, fallback) {
+  try {
+    if (fs.existsSync(filePath)) return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch (_) {}
+  return fallback;
+}
+
+function writeJsonSafe(filePath, data) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+}
+
+function sendJson(res, status, obj) {
+  const body = Buffer.from(JSON.stringify(obj), "utf8");
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Content-Length": body.length
+  });
+  res.end(body);
+}
+
+function readBodyJson(req, maxBytes = 2 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on("data", (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        req.destroy();
+        reject(Object.assign(new Error("Слишком большой запрос"), { statusCode: 413 }));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (chunks.length === 0) return resolve({});
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      } catch (_) {
+        reject(Object.assign(new Error("Некорректный JSON"), { statusCode: 400 }));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function createKinokvizServer(options) {
+  const opts = options || {};
+  const rootDir = opts.rootDir ? path.resolve(opts.rootDir) : __dirname;
+  const runtimeDir = opts.runtimeDir ? path.resolve(opts.runtimeDir) : path.join(rootDir, ".runtime");
+  fs.mkdirSync(runtimeDir, { recursive: true });
+  doc.ensureBaseline(rootDir, runtimeDir, false);
+
+  const stateFile = path.join(runtimeDir, "state.json");
+  const settingsFile = path.join(runtimeDir, "settings.json");
+  const verMeta = readJsonSafe(path.join(rootDir, "version.json"), {});
+  const defaultRepo = String(verMeta.defaultRepo || "Akir0us/kinokviz-studio").trim();
+  const defaultSubdir = verMeta.subdir !== undefined ? String(verMeta.subdir) : "";
+  const savedSettings = readJsonSafe(settingsFile, {}) || {};
+  const hadEmptyRepo = !savedSettings.repo || !String(savedSettings.repo).trim();
+
+  let gameState = readJsonSafe(stateFile, null) || ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
+  let settings = Object.assign({
+    repo: defaultRepo,
+    branch: verMeta.branch || "main",
+    subdir: defaultSubdir,
+    singleMonitorLayout: "split"
+  }, savedSettings);
+  if (hadEmptyRepo) {
+    settings.repo = defaultRepo;
+    settings.subdir = defaultSubdir;
+    if (fs.existsSync(settingsFile)) writeJsonSafe(settingsFile, settings);
+  }
+
+  let seq = 1;
+  const clients = new Set();
+
+  function getCounts() {
+    let projectorCount = 0;
+    let operatorCount = 0;
+    for (const c of clients) {
+      if (c.role === "projector") projectorCount++;
+      if (c.role === "operator") operatorCount++;
+    }
+    return { projectorCount, operatorCount, totalClients: clients.size };
+  }
+
+  function setState(nextState) {
+    gameState = nextState;
+    writeJsonSafe(stateFile, gameState);
+  }
+
+  function saveSettings(nextSettings) {
+    settings = Object.assign(settings, nextSettings || {});
+    if (!settings.repo || !String(settings.repo).trim()) {
+      settings.repo = defaultRepo;
+    }
+    writeJsonSafe(settingsFile, settings);
+    return settings;
+  }
+
+  function broadcast(payload) {
+    seq++;
+    const counts = getCounts();
+    const msg = JSON.stringify({
+      seq,
+      sender: payload && payload.sender ? payload.sender : "server",
+      state: payload && payload.state !== undefined ? payload.state : undefined,
+      event: payload && payload.event !== undefined ? payload.event : undefined,
+      projectorCount: counts.projectorCount
+    });
+    for (const c of clients) {
+      try { c.res.write(`data: ${msg}\n\n`); } catch (_) {}
+    }
+    return seq;
+  }
+
+  function currentBaseUrl(server) {
+    const addr = server.address();
+    const p = addr && typeof addr === "object" ? addr.port : (opts.port || 8765);
+    return `http://127.0.0.1:${p}`;
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const u = new URL(req.url || "/", "http://127.0.0.1");
+      const pathname = decodeURIComponent(u.pathname);
+
+      if (pathname === "/api/health" && req.method === "GET") {
+        const counts = getCounts();
+        return sendJson(res, 200, {
+          ok: true,
+          app: "KINOKVIZ Studio",
+          version: doc.readLocalVersion(rootDir),
+          pid: process.pid,
+          projectorCount: counts.projectorCount
+        });
+      }
+
+      if (pathname === "/api/events" && req.method === "GET") {
+        const role = u.searchParams.get("role") || "client";
+        const sender = u.searchParams.get("sender") || "";
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive"
+        });
+        const client = { res, role, sender };
+        clients.add(client);
+        const counts = getCounts();
+        res.write(`data: ${JSON.stringify({ seq, sender: "server", state: gameState, projectorCount: counts.projectorCount })}\n\n`);
+        if (role === "projector") broadcast({});
+        const hb = setInterval(() => { try { res.write(": ping\n\n"); } catch (_) {} }, 18000);
+        req.on("close", () => {
+          clearInterval(hb);
+          clients.delete(client);
+          if (role === "projector") broadcast({});
+        });
+        return;
+      }
+
+      if (pathname === "/api/state") {
+        if (req.method === "GET") {
+          return sendJson(res, 200, Object.assign({ ok: true, seq, state: gameState }, getCounts()));
+        }
+        if (req.method === "POST") {
+          const body = await readBodyJson(req);
+          if (body && body.state && body.state.packId) setState(body.state);
+          const nextSeq = broadcast({ sender: body.sender, state: gameState, event: body.event || null });
+          return sendJson(res, 200, Object.assign({ ok: true, seq: nextSeq }, getCounts()));
+        }
+      }
+
+      if (pathname === "/api/event" && req.method === "POST") {
+        const body = await readBodyJson(req);
+        const nextSeq = broadcast({ sender: body.sender, event: body.event || null });
+        return sendJson(res, 200, { ok: true, seq: nextSeq });
+      }
+
+      if (pathname === "/api/settings") {
+        if (req.method === "GET") {
+          return sendJson(res, 200, { ok: true, version: doc.readLocalVersion(rootDir), settings });
+        }
+        if (req.method === "POST") {
+          const body = await readBodyJson(req);
+          const patch = {};
+          for (const k of ["repo", "branch", "subdir", "singleMonitorLayout"]) {
+            if (body[k] !== undefined) patch[k] = String(body[k]).trim();
+          }
+          return sendJson(res, 200, { ok: true, settings: saveSettings(patch) });
+        }
+      }
+
+      if (pathname === "/api/screens" && req.method === "GET") {
+        const displays = screens.detectDisplays(false);
+        return sendJson(res, 200, Object.assign({ ok: true, url: currentBaseUrl(server), displays }, getCounts()));
+      }
+
+      if (pathname === "/api/screens/launch" && req.method === "POST") {
+        const body = await readBodyJson(req);
+        const launch = screens.launchBrowserWindows({
+          baseUrl: currentBaseUrl(server),
+          mode: body.mode || "dual",
+          layout: body.layout || settings.singleMonitorLayout || "split",
+          runtimeDir,
+          dryRun: Boolean(opts.noLaunch || body.dryRun)
+        });
+        return sendJson(res, 200, launch);
+      }
+
+      const docCtx = {
+        rootDir,
+        runtimeDir,
+        ENG,
+        DATA,
+        getState: () => gameState,
+        setState,
+        getCounts,
+        settings,
+        saveSettings,
+        broadcast,
+        port: server.address() ? server.address().port : 8765,
+        onReopenScreens: (mode) => screens.launchBrowserWindows({
+          baseUrl: currentBaseUrl(server),
+          mode: mode || "dual",
+          layout: settings.singleMonitorLayout || "split",
+          runtimeDir,
+          dryRun: Boolean(opts.noLaunch)
+        })
+      };
+
+      if (pathname === "/api/doctor/diagnose" && req.method === "GET") {
+        return sendJson(res, 200, doc.diagnose(docCtx));
+      }
+      if (pathname === "/api/doctor/heal" && req.method === "POST") {
+        const body = await readBodyJson(req);
+        return sendJson(res, 200, await doc.heal(docCtx, body));
+      }
+      if (pathname === "/api/update/check" && req.method === "POST") {
+        const body = await readBodyJson(req);
+        return sendJson(res, 200, await doc.checkUpdate(docCtx, body));
+      }
+      if (pathname === "/api/update/apply" && req.method === "POST") {
+        const body = await readBodyJson(req);
+        return sendJson(res, 200, await doc.applyUpdate(docCtx, body));
+      }
+      if (pathname === "/api/update/rollback" && req.method === "POST") {
+        return sendJson(res, 200, doc.rollbackUpdate(docCtx));
+      }
+
+      // Static files
+      const relReq = (pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "")).replace(/\\/g, "/");
+      if (/^(\.runtime|\.git)(\/|$)/i.test(relReq)) {
+        return sendJson(res, 403, { ok: false, error: "Forbidden" });
+      }
+      const fullPath = path.resolve(rootDir, relReq);
+      const insideRoot = fullPath === rootDir || fullPath.startsWith(rootDir + path.sep);
+      if (!insideRoot || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+        return sendJson(res, 404, { ok: false, error: "Not found" });
+      }
+      const ext = path.extname(fullPath).toLowerCase();
+      const mime = MIME_TYPES[ext] || "application/octet-stream";
+      const cache = /\.(jpg|jpeg|png|ico)$/i.test(ext) ? "public, max-age=300" : "no-store";
+      res.writeHead(200, { "Content-Type": mime, "Cache-Control": cache });
+      fs.createReadStream(fullPath).pipe(res);
+    } catch (err) {
+      sendJson(res, err.statusCode || 500, { ok: false, error: err.message || "Server error" });
+    }
+  });
+
+  return {
+    server,
+    getState: () => gameState,
+    getSettings: () => settings,
+    close: () => new Promise((resolve) => {
+      for (const c of clients) { try { c.res.end(); } catch (_) {} }
+      clients.clear();
+      server.close(() => resolve());
+    })
+  };
+}
+
+function probeExistingServer(port) {
+  return new Promise((resolve) => {
+    const req = http.get(`http://127.0.0.1:${port}/api/health`, { timeout: 900 }, (res) => {
+      let raw = "";
+      res.on("data", (c) => { raw += c; });
+      res.on("end", () => {
+        try {
+          const j = JSON.parse(raw);
+          resolve(Boolean(j && j.ok && j.app === "KINOKVIZ Studio"));
+        } catch (_) { resolve(false); }
+      });
+    });
+    req.on("error", () => resolve(false));
+    req.on("timeout", () => { req.destroy(); resolve(false); });
+  });
+}
+
+function postLocalLaunch(port, mode) {
+  return new Promise((resolve) => {
+    const data = Buffer.from(JSON.stringify({ mode }), "utf8");
+    const req = http.request({
+      hostname: "127.0.0.1",
+      port,
+      path: "/api/screens/launch",
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Content-Length": data.length },
+      timeout: 2000
+    }, (res) => { res.resume(); res.on("end", () => resolve(true)); });
+    req.on("error", () => resolve(false));
+    req.write(data);
+    req.end();
+  });
+}
+
+async function startCli() {
+  const args = process.argv.slice(2);
+  const portIdx = args.indexOf("--port");
+  const basePort = portIdx !== -1 && Number(args[portIdx + 1]) ? Number(args[portIdx + 1]) : 8765;
+  const noBrowser = args.includes("--no-browser");
+  const mode = args.includes("--doctor") ? "doctor" : (args.includes("--projector") ? "projector" : "dual");
+
+  if (await probeExistingServer(basePort)) {
+    if (!noBrowser) await postLocalLaunch(basePort, mode);
+    console.log(`KINOKVIZ server already active at http://127.0.0.1:${basePort}`);
+    return;
+  }
+
+  const inst = createKinokvizServer({ rootDir: __dirname });
+  for (let p = basePort; p <= basePort + 15; p++) {
+    const bound = await new Promise((resolve) => {
+      const onErr = () => resolve(false);
+      inst.server.once("error", onErr);
+      inst.server.listen(p, "127.0.0.1", () => {
+        inst.server.removeListener("error", onErr);
+        resolve(true);
+      });
+    });
+    if (bound) {
+      const url = `http://127.0.0.1:${p}`;
+      console.log(`KINOKVIZ Studio server listening on ${url}`);
+      if (!noBrowser) {
+        screens.launchBrowserWindows({
+          baseUrl: url,
+          mode,
+          layout: inst.getSettings().singleMonitorLayout || "split",
+          runtimeDir: path.join(__dirname, ".runtime")
+        });
+      }
+      return;
+    }
+  }
+  process.exitCode = 1;
+}
+
+if (require.main === module) {
+  startCli();
+}
+
+module.exports = { createKinokvizServer, probeExistingServer };

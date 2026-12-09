@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>КИНОКВИЗ Studio — Пульт ведущего | Мастер-класс «Сними Кино»</title>
+  <link rel="icon" href="assets/kinokviz.ico" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/studio.css" />
+</head>
+<body data-theme="calm">
+  <!-- Киноплёнка сверху и снизу -->
+  <div class="filmstrip-rail filmstrip-top" aria-hidden="true"></div>
+  <div class="bg-stage" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+  <canvas id="vfx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Верхняя панель управления для ведущего / помощника -->
+  <header class="topbar">
+    <div class="brand" id="btn-go-splash" title="На заставку">
+      <span class="brand-clapper">🎬</span>
+      <div class="brand-titles">
+        <span class="brand-main">КИНОКВИЗ</span>
+        <span class="brand-sub" id="topbar-pack-badge">Группа 6+</span>
+      </div>
+    </div>
+
+    <nav class="slide-nav" aria-label="Слайды">
+      <button class="nav-pill active" data-goto="splash">1. Заставка</button>
+      <button class="nav-pill" data-goto="rules">2. Правила</button>
+      <button class="nav-pill" data-goto="luck">3. Удачи!</button>
+      <button class="nav-pill" data-goto="board">4. Сетка</button>
+      <button class="nav-pill nav-pill-accent" data-goto="warmup" id="nav-warmup-btn">⚡ Пауза</button>
+      <button class="nav-pill" data-goto="finale">🌟 Финал</button>
+      <button class="nav-pill" data-goto="podium">🏆 Итоги</button>
+    </nav>
+
+    <div class="toolbar-actions">
+      <button class="screen2-pill" id="btn-screen2-status" title="Открыть или перенести Экран 2 (Проектор)">
+        <span class="screen2-dot"></span>
+        <span id="screen2-status-text">Экран 2: Проектор</span>
+      </button>
+      <button class="tool-btn" id="btn-toggle-curtain" title="Занавес на проекторе (скрыть экран от зала)">🎭 Занавес</button>
+      <button class="tool-btn" id="btn-cycle-theme" title="Сменить визуальный стиль">🎨 Стиль</button>
+      <button class="tool-btn" id="btn-open-buzzers" title="Настроить клавиши и USB-кнопки команд">🎛️ Кнопки</button>
+      <button class="tool-btn" id="btn-toggle-sound" title="Вкл/Выкл звук">🔊 Звук</button>
+      <button class="tool-btn" id="btn-fullscreen" title="Во весь экран (F11)">⛶ Экран</button>
+      <button class="tool-btn tool-btn-menu" id="btn-open-studio-menu" title="Главное меню: 2 экрана, Звук, GitHub и Доктор">☰ Меню</button>
+      <button class="tool-btn tool-btn-danger" id="btn-reset-game" title="Начать игру заново">🔄 Сброс</button>
+    </div>
+  </header>
+
+  <main class="stage-container">
+    <!-- СЛАЙД 1: ЗАСТАВКА И НАСТРОЙКА -->
+    <section class="slide active" id="slide-splash">
+      <div class="hero-header">
+        <div class="hero-kicker">МАСТЕР-КЛАСС «СНИМИ КИНО» • ИНТЕРАКТИВНОЕ ШОУ</div>
+        <h1 class="hero-title">КИНОКВИЗ</h1>
+        <div class="hero-ribbon">🎞️ СВОЯ ИГРА 🎞️</div>
+      </div>
+
+      <div class="setup-grid">
+        <!-- Выбор возраста / пакета -->
+        <div class="setup-card">
+          <h2 class="setup-heading">1. Выберите программу и возраст</h2>
+          <div class="pack-selector" id="pack-selector"></div>
+        </div>
+
+        <!-- Выбор фирменного стиля (3 варианта NanoBanana) -->
+        <div class="setup-card">
+          <h2 class="setup-heading">2. Выберите кино-стиль (можно менять прямо на месте)</h2>
+          <div class="theme-selector" id="theme-selector">
+            <button class="theme-card active" data-theme-pick="calm">
+              <span class="theme-thumb thumb-calm"></span>
+              <span class="theme-name">🌙 Уютное Кино</span>
+              <span class="theme-desc">Спокойный детский (6+)</span>
+            </button>
+            <button class="theme-card" data-theme-pick="studio">
+              <span class="theme-thumb thumb-studio"></span>
+              <span class="theme-name">✨ Кинозал</span>
+              <span class="theme-desc">Кулисы и золотая плёнка</span>
+            </button>
+            <button class="theme-card" data-theme-pick="neon">
+              <span class="theme-thumb thumb-neon"></span>
+              <span class="theme-name">⚡ Неон 35мм</span>
+              <span class="theme-desc">Фантастика и драйв (12+)</span>
+            </button>
+            <button class="theme-card" data-theme-pick="noir">
+              <span class="theme-thumb thumb-noir"></span>
+              <span class="theme-name">🎩 Нуар & Ч/Б</span>
+              <span class="theme-desc">Классика и культ (21+/35+)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Команды и режим штрафов -->
+        <div class="setup-card setup-card-wide">
+          <div class="teams-setup-header">
+            <h2 class="setup-heading">3. Команды или участники (от 2 до 8)</h2>
+            <div class="team-count-bar" id="team-count-bar"></div>
+            <label class="penalty-select-wrap">
+              <span>Формат:</span>
+              <select id="signal-mode-select">
+                <option value="hand">🙋 Без кнопок (рука / по очереди)</option>
+                <option value="buzzers">🔴 С кнопками (кто быстрее)</option>
+              </select>
+            </label>
+            <label class="penalty-select-wrap">
+              <span>При ошибке:</span>
+              <select id="penalty-mode-select">
+                <option value="none">Без штрафа — просто переход хода (лучше для детей)</option>
+                <option value="half">Штраф −50% цены и переход хода</option>
+                <option value="full">Штраф −100% цены (классический свояк)</option>
+              </select>
+            </label>
+          </div>
+          <div class="team-inputs-row" id="team-inputs-row"></div>
+        </div>
+      </div>
+
+      <div class="splash-footer">
+        <a class="secondary-cta" href="ПРОГРАММА_И_КНОПКИ.html" target="_blank" rel="noopener">📋 Программа ведущего и гид по кнопкам</a>
+        <button class="primary-cta" id="btn-splash-next">ДАЛЕЕ: ПРАВИЛА ИГРЫ ➔</button>
+      </div>
+    </section>
+    <!-- СЛАЙД 2: КОРОТКИЕ ПОНЯТНЫЕ ПРАВИЛА -->
+    <section class="slide" id="slide-rules">
+      <div class="slide-header">
+        <span class="slide-badge">СЛАЙД 2 • ВСЁ ПРОСТО!</span>
+        <h2 class="slide-title">ПРАВИЛА НАШЕЙ КИНОИГРЫ</h2>
+        <p class="slide-lead">Друзья! Делимся на примерно равные команды (или играем каждый за себя) и готовимся к съёмке!</p>
+      </div>
+
+      <div class="rules-cards">
+        <article class="rule-box">
+          <div class="rule-num">1</div>
+          <h3>Как отвечаем в команде?</h3>
+          <div class="order-mode-toggle" id="order-mode-toggle">
+            <button class="mode-chip active" data-order-mode="queue">🔄 По очереди цепочкой (отвечает каждый!)</button>
+            <button class="mode-chip" data-order-mode="captain">👑 Выбираем капитана команды</button>
+          </div>
+          <p class="rule-text" id="order-mode-hint">Строимся или садимся по порядку: каждый новый вопрос от команды отвечает следующий участник — без споров и обид!</p>
+        </article>
+
+        <article class="rule-box">
+          <div class="rule-num">2</div>
+          <h3>Категория и цена от 100 до 500</h3>
+          <p class="rule-text">Выбираем любую тему и стоимость вопроса: <strong>100</strong> — разминка, <strong>500</strong> — супер-знаток! В сетке спрятаны клетки <strong>«🌟 Счастливый дубль» (+100 бонус)</strong>!</p>
+        </article>
+
+        <article class="rule-box">
+          <div class="rule-num">3</div>
+          <h3 id="signal-mode-title">Очередь и переход хода!</h3>
+          <div class="order-mode-toggle" id="signal-mode-toggle">
+            <button class="mode-chip active" data-signal-mode="hand">🙋 Без кнопок (рука / очередь)</button>
+            <button class="mode-chip" data-signal-mode="buzzers">🔴 С кнопками (кто быстрее)</button>
+          </div>
+          <p class="rule-text" id="signal-mode-hint">Отвечает выбранная команда (или кто первым спокойно поднял руку!). <strong>Если ошиблись — не страшно: право ответа сразу переходит другой команде!</strong></p>
+        </article>
+      </div>
+
+      <div class="slide-footer">
+        <button class="secondary-cta" data-goto="splash">⬅ Назад к настройкам</button>
+        <button class="primary-cta" data-goto="luck">ДАЛЕЕ: ЖЕЛАЕМ УДАЧИ! ➔</button>
+      </div>
+    </section>
+
+    <!-- СЛАЙД 3: ЖЕЛАЕМ УДАЧИ / ХЛОПУШКА -->
+    <section class="slide" id="slide-luck">
+      <div class="luck-wrap">
+        <div class="clapper-widget" id="clapper-widget" role="button" tabindex="0" title="Хлопнуть хлопушкой!">
+          <div class="clapper-top" id="clapper-top"></div>
+          <div class="clapper-body">
+            <div class="clapper-meta">ПРОЕКТ: «СНИМИ КИНО» • ДУБЛЬ №1</div>
+            <div class="clapper-wish">ЖЕЛАЕМ УДАЧИ!</div>
+            <div class="clapper-countdown" id="clapper-countdown">КАМЕРА! МОТОР!</div>
+          </div>
+        </div>
+        <p class="luck-sub">Тишина на съёмочной площадке! Внимание на большой экран!</p>
+        <div class="slide-footer">
+          <button class="secondary-cta" data-goto="rules">⬅ К правилам</button>
+          <button class="primary-cta pulse-cta" id="btn-start-clapper">🎬 ХЛОПНУТЬ И ОТКРЫТЬ СЕТКУ ВОПРОСОВ!</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЛАЙД 4: СЕТКА ВОПРОСОВ И ТАБЛО -->
+    <section class="slide" id="slide-board">
+      <div class="warmup-alert hidden" id="warmup-alert">
+        <span>⚡ Экватор игры позади! Самое время устроить 2-минутную кино-разминку!</span>
+        <button class="mini-cta" id="btn-accept-warmup">Включить разминку</button>
+        <button class="mini-dismiss" id="btn-dismiss-warmup" title="Скрыть">✕</button>
+      </div>
+
+      <div class="scoreboard" id="scoreboard"></div>
+      <div class="board-grid" id="board-grid"></div>
+    </section>
+    <!-- СЛАЙД ПАУЗЫ / КИНО-РАЗМИНКИ -->
+    <section class="slide" id="slide-warmup">
+      <div class="warmup-card">
+        <span class="slide-badge" id="warmup-badge">🎬 ДУБЛЬ 1</span>
+        <h2 class="warmup-title" id="warmup-title">КАСТИНГ!</h2>
+        <p class="warmup-text" id="warmup-text"></p>
+        <div class="warmup-controls">
+          <button class="secondary-cta" id="btn-warmup-prev">⬅ Предыдущий дубль</button>
+          <span class="warmup-counter" id="warmup-counter">1 / 6</span>
+          <button class="secondary-cta" id="btn-warmup-next">Следующий дубль ➔</button>
+        </div>
+        <button class="primary-cta" data-goto="board">🎬 ВЕРНУТЬСЯ К СЕТКЕ ВОПРОСОВ ➔</button>
+      </div>
+    </section>
+
+    <!-- СЛАЙД ФИНАЛЬНОГО СУПЕР-ВОПРОСА -->
+    <section class="slide" id="slide-finale">
+      <div class="finale-card">
+        <span class="slide-badge" id="finale-badge">🌟 ФИНАЛЬНЫЙ ДУБЛЬ (+500 БАЛЛОВ)</span>
+        <h2 class="finale-q" id="finale-q"></h2>
+        <div class="finale-answer-box hidden" id="finale-answer-box">
+          <div class="answer-label">ПРАВИЛЬНЫЙ ОТВЕТ:</div>
+          <div class="answer-value" id="finale-a"></div>
+          <div class="answer-fact" id="finale-fact"></div>
+          <div class="finale-award-title">Отметьте команды, ответившие верно (+500 баллов):</div>
+          <div class="finale-teams-row" id="finale-teams-row"></div>
+        </div>
+        <div class="slide-footer">
+          <button class="secondary-cta" id="btn-reveal-finale">👁️ Показать ответ финала</button>
+          <button class="primary-cta" data-goto="podium" id="btn-goto-podium">🏆 НАГРАЖДЕНИЕ ПОБЕДИТЕЛЕЙ ➔</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЛАЙД ИТОГОВ И НАГРАЖДЕНИЯ -->
+    <section class="slide" id="slide-podium">
+      <div class="podium-wrap">
+        <span class="slide-badge">🏆 СЪЁМКА ОКОНЧЕНА! ВСЕМ СПАСИБО!</span>
+        <h2 class="slide-title">ЗОЛОТАЯ ХЛОПУШКА КИНОКВИЗА</h2>
+        <p class="slide-lead">Блестящая игра! А совсем скоро на экране — премьера вашего фильма!</p>
+        <div class="podium-list" id="podium-list"></div>
+        <div class="slide-footer">
+          <button class="secondary-cta" data-goto="board">⬅ Вернуться к табло</button>
+          <button class="primary-cta" id="btn-new-game-podium">🎬 Новая игра / Сменить группу</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВОПРОСА -->
+  <div class="modal-backdrop hidden" id="question-modal" role="dialog" aria-modal="true">
+    <div class="modal-film-card">
+      <div class="modal-top">
+        <div class="modal-cat-info">
+          <span id="modal-cat-title">Категория</span>
+          <span class="modal-pts-badge" id="modal-pts-badge">100</span>
+          <span class="bonus-pill hidden" id="modal-bonus-pill">🌟 СЧАСТЛИВЫЙ ДУБЛЬ (+100 БОНУС!)</span>
+        </div>
+        <div class="timer-controls">
+          <span class="timer-num" id="modal-timer-num">25с</span>
+          <button class="mini-btn" id="btn-timer-toggle" title="Пауза / Старт таймера">⏸</button>
+          <button class="mini-btn" id="btn-modal-cancel" title="Закрыть без розыгрыша">✕</button>
+        </div>
+      </div>
+      <div class="timer-track"><div class="timer-bar" id="modal-timer-bar"></div></div>
+
+      <div class="modal-question-text" id="modal-question-text"></div>
+
+      <!-- Зона сигнала кнопки и перехода хода -->
+      <div class="buzzer-zone" id="modal-buzzer-zone">
+        <div class="buzzer-status" id="modal-buzzer-status"></div>
+        <div class="judge-actions hidden" id="modal-judge-actions">
+          <button class="judge-btn judge-yes" id="btn-judge-yes">✅ ВЕРНО! (+баллы)</button>
+          <button class="judge-btn judge-no" id="btn-judge-no">❌ НЕВЕРНО — ХОД ДРУГОЙ КОМАНДЕ</button>
+          <button class="judge-btn judge-cancel" id="btn-judge-unbuzz" title="Сбросить случайное нажатие без штрафа (Esc)">↩ Отмена выбора</button>
+        </div>
+        <div class="team-buzz-buttons" id="modal-team-buttons"></div>
+      </div>
+
+      <!-- Блок правильного ответа и кинофакта -->
+      <div class="answer-reveal hidden" id="modal-answer-reveal">
+        <div class="answer-winner-banner" id="modal-winner-banner"></div>
+        <div class="answer-label">ПРАВИЛЬНЫЙ ОТВЕТ:</div>
+        <div class="answer-value" id="modal-answer-text"></div>
+        <div class="answer-fact" id="modal-fact-text"></div>
+      </div>
+
+      <!-- Секретная шпаргалка ответа только на пульте ведущего (не видна на проекторе) -->
+      <div class="host-secret-card hidden" id="host-secret-box">
+        <div>
+          <div class="host-secret-badge">👁️ ШПАРГАЛКА ПУЛЬТА ВЕДУЩЕГО (НЕ ВИДНО НА ЭКРАНЕ ПРОЕКТОРА)</div>
+          <div class="host-secret-ans" id="host-secret-answer"></div>
+          <div class="host-secret-fact" id="host-secret-fact"></div>
+        </div>
+        <button class="mini-btn" id="btn-toggle-host-peek" title="Скрыть/показать шпаргалку на пульте">Скрыть</button>
+      </div>
+
+      <div class="modal-footer">
+        <button class="secondary-cta" id="btn-reveal-no-winner">👁️ Показать ответ (никто не угадал)</button>
+        <button class="primary-cta hidden" id="btn-close-revealed">ДАЛЬШЕ К СЕТКЕ ВОПРОСОВ ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО НАСТРОЙКИ КНОПОК (КЛАВИАТУРА + USB АРКАДНЫЕ КНОПКИ) -->
+  <div class="modal-backdrop hidden" id="buzzers-modal" role="dialog" aria-modal="true">
+    <div class="modal-film-card modal-compact">
+      <div class="modal-top">
+        <h3>🎛️ Привязка кнопок и проверка сигнала</h3>
+        <button class="mini-btn" id="btn-close-buzzers">✕</button>
+      </div>
+      <p class="buzzer-help">Работают клавиши ноутбука (по умолчанию <strong>1–8</strong>), беспроводные USB-кнопки и аркадные USB-энкодеры (Zero Delay Gamepad). Кликните «Назначить» и нажмите физическую кнопку команды — или управляйте мышкой без кнопок!</p>
+      <div class="buzzer-map-list" id="buzzer-map-list"></div>
+      <div class="modal-footer">
+        <button class="secondary-cta" id="btn-reset-hotkeys">Сбросить на клавиши 1–8</button>
+        <button class="primary-cta" id="btn-done-buzzers">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- РЕЖИССЁРСКИЙ САУНДБОРД ВНИЗУ ПУЛЬТА -->
+  <div class="studio-dock" id="studio-soundboard">
+    <span class="dock-label">🎚️ Эфир:</span>
+    <button class="dock-jingle" data-jingle="drumroll" title="Барабанная дробь интриги">🥁 Дробь</button>
+    <button class="dock-jingle" data-jingle="applause" title="Аплодисменты зала">👏 Аплодисменты</button>
+    <button class="dock-jingle" data-jingle="fanfare" title="Фанфары победы">🎺 Фанфары</button>
+    <button class="dock-jingle" data-jingle="cinemaSwell" title="Кино-аккорд открытия">🎬 Кино-аккорд</button>
+    <button class="dock-jingle" id="btn-dock-fireworks" title="Запустить салют на проекторе">🎆 Салют</button>
+  </div>
+
+  <!-- ГЛАВНОЕ МЕНЮ СТУДИИ: 2 ЭКРАНА, НАСТРОЙКИ, GITHUB ОБНОВЛЕНИЕ И ДИСТАНЦИОННЫЙ ДОКТОР -->
+  <div class="modal-backdrop hidden" id="studio-menu-modal" role="dialog" aria-modal="true">
+    <div class="modal-film-card studio-modal-card">
+      <div class="modal-top">
+        <h3>🎬 КИНОКВИЗ Studio — Меню, 2 Экрана, GitHub и Доктор</h3>
+        <button class="mini-btn" id="btn-close-studio-menu">✕</button>
+      </div>
+
+      <div class="studio-tabs">
+        <button class="studio-tab-btn active" data-studio-tab="screens">🖥️ 2 Экрана и Сервер</button>
+        <button class="studio-tab-btn" data-studio-tab="av">🎨 Графика, VFX и Звук</button>
+        <button class="studio-tab-btn" data-studio-tab="update">☁️ Обновление GitHub</button>
+        <button class="studio-tab-btn" data-studio-tab="doctor">🩺 Дистанционное лечение</button>
+      </div>
+
+      <!-- ВКЛАДКА 1: 2 ЭКРАНА И СЕРВЕР -->
+      <div class="studio-tab-pane active" id="studio-pane-screens">
+        <div class="studio-panel-box">
+          <h4>Автоподъём локального сервера и управление 2 экранами</h4>
+          <div id="studio-server-info" style="font-size:13px; color:var(--text-muted);">Проверка локального сервера...</div>
+          <div class="studio-row" id="studio-displays-list"></div>
+          <div class="studio-row">
+            <button class="primary-cta" id="btn-launch-dual">🚀 Развернуть на 2 экрана (Пульт + Проектор)</button>
+            <button class="secondary-cta" id="btn-launch-proj-only">📽️ Открыть Экран 2 (Проектор)</button>
+            <button class="secondary-cta" id="btn-refresh-displays">🔄 Найти HDMI / Проектор</button>
+          </div>
+        </div>
+        <div class="studio-panel-box">
+          <h4>Режим на 1 мониторе и шпаргалка ведущего</h4>
+          <div class="studio-row">
+            <label class="penalty-select-wrap">
+              <span>Если подключён 1 экран:</span>
+              <select id="single-monitor-layout-select">
+                <option value="split">Открывать оба окна рядом 50/50 (Пульт + Проектор)</option>
+                <option value="operator_only">Открывать только Пульт ведущего</option>
+              </select>
+            </label>
+            <label class="penalty-select-wrap">
+              <span>Ответ на пульте до вскрытия:</span>
+              <select id="host-peek-select">
+                <option value="on">Показывать ведущему секретную шпаргалку</option>
+                <option value="off">Скрыть (если играете на одном общем экране)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 2: ГРАФИКА, ЭФФЕКТЫ И ЗВУК -->
+      <div class="studio-tab-pane" id="studio-pane-av">
+        <div class="studio-panel-box">
+          <h4>Спецэффекты кинопроектора (VFX) и Таймер</h4>
+          <div class="studio-row">
+            <label class="penalty-select-wrap">
+              <span>Лучи проектора, пылинки и салют:</span>
+              <select id="vfx-enabled-select">
+                <option value="on">✨ Включены (полная графика)</option>
+                <option value="off">Выключены (эконом-режим)</option>
+              </select>
+            </label>
+            <label class="penalty-select-wrap">
+              <span>Таймер вопроса:</span>
+              <select id="custom-timer-select">
+                <option value="0">Авто по возрасту (20–30 сек)</option>
+                <option value="15">15 секунд (блиц)</option>
+                <option value="25">25 секунд (стандарт)</option>
+                <option value="35">35 секунд (спокойный темп)</option>
+                <option value="45">45 секунд (обсуждение)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="studio-panel-box">
+          <h4>Стерео-синтезатор, фоновая атмосфера и вывод звука</h4>
+          <div class="studio-row">
+            <label class="penalty-select-wrap">
+              <span>Громкость: <strong id="volume-pct-label">85%</strong></span>
+              <input type="range" id="sound-volume-range" min="0" max="100" value="85" />
+            </label>
+            <label class="penalty-select-wrap">
+              <span>Атмосфера зала:</span>
+              <select id="ambience-enabled-select">
+                <option value="off">Тишина между вопросами</option>
+                <option value="on">🎶 Мягкий кино-эмбиент</option>
+              </select>
+            </label>
+            <label class="penalty-select-wrap">
+              <span>Где играет звук:</span>
+              <select id="audio-target-select">
+                <option value="operator">💻 На основном ПК / Пульте (без эха)</option>
+                <option value="projector">📽️ В окне Проектора (HDMI)</option>
+                <option value="both">🔊 В обоих окнах</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 3: GITHUB ОБНОВЛЕНИЕ -->
+      <div class="studio-tab-pane" id="studio-pane-update">
+        <div class="studio-panel-box">
+          <h4>Дистанционное обновление с GitHub (с авто-бэкапом и откатом)</h4>
+          <div id="update-version-badge" style="font-size:13px; color:var(--text-muted); margin-bottom:6px;">Текущая версия: v2.2.0</div>
+          <div class="studio-row">
+            <input class="studio-input" id="github-repo-input" value="Akir0us/kinokviz-studio" placeholder="GitHub репозиторий (Akir0us/kinokviz-studio) или URL манифеста version.json" />
+            <input class="studio-input" id="github-branch-input" style="max-width:130px;" placeholder="Ветка (main)" value="main" />
+            <button class="secondary-cta" id="btn-save-repo">💾 Сохранить</button>
+          </div>
+          <div class="studio-row">
+            <button class="primary-cta" id="btn-check-update">🔍 Проверить обновления</button>
+            <button class="secondary-cta" id="btn-apply-update">⬇️ Скачать и обновить</button>
+            <button class="secondary-cta" id="btn-rollback-update">⏪ Откатить из бэкапа</button>
+          </div>
+          <div class="studio-log" id="update-log-box">Репозиторий по умолчанию: Akir0us/kinokviz-studio. Нажмите «Проверить обновления» для обновления в 1 клик.</div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА 4: ДОКТОР И ДИСТАНЦИОННОЕ ЛЕЧЕНИЕ -->
+      <div class="studio-tab-pane" id="studio-pane-doctor">
+        <div class="studio-panel-box">
+          <h4>Самодиагностика и Дистанционное лечение на площадке</h4>
+          <div class="studio-row">
+            <button class="primary-cta" id="btn-doctor-diagnose">🩺 Полная диагностика</button>
+            <button class="secondary-cta" id="btn-doctor-soft-heal">🩹 Быстрое лечение (сохранить счёт!)</button>
+            <button class="secondary-cta" id="btn-doctor-repair-files">🔧 Восстановить файлы</button>
+            <button class="secondary-cta" id="btn-doctor-remote-recipe">📡 Рецепт с GitHub</button>
+            <button class="secondary-cta" id="btn-doctor-copy-report">📋 Скопировать отчёт</button>
+          </div>
+          <div class="studio-row">
+            <input class="studio-input" id="doctor-code-input" placeholder="Код дистанционного лечения от разработчика (KVZ-HEAL:...)" />
+            <button class="secondary-cta" id="btn-doctor-apply-code">💊 Применить код</button>
+            <a class="secondary-cta" href="doctor.html" target="_blank" rel="noopener">🛠️ Автономный Доктор</a>
+          </div>
+          <div class="studio-log" id="doctor-log-box">Нажмите «Полная диагностика» для проверки контрольных сумм файлов, состояния счёта и экранов.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="filmstrip-rail filmstrip-bottom" aria-hidden="true"></div>
+
+  <script src="js/questions.js"></script>
+  <script src="js/questions_adult.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/vfx.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
