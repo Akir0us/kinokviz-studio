@@ -249,6 +249,11 @@ test("DOM-контракт Пульта (index.html + app.js), Проектор�
     assert.equal(pHtml.includes(`id="${id}"`), true, `В projector.html не найден id="${id}"`);
   }
   assert.equal(pHtml.includes(`id="proj-podium-winner-banner"`), true, "В projector.html отсутствует id=\"proj-podium-winner-banner\"");
+  // Ensure 12+ (2,1) Вещь, (2,3) Шоушенк, (3,1) Тревожность have NO mismatched silhouette attachments
+  for (const [ci, qi, label] of [[2, 1, "Вещь"], [2, 3, "Шоушенк"], [3, 1, "Тревожность"]]) {
+    const qObj = DATA.packs["12+"].categories[ci].questions[qi];
+    assert.equal(qObj.media, undefined, `В 12+ (${ci},${qi}) ${label} не должно быть старой чужой картинки/тени`);
+  }
   const splashSection = pHtml.match(/<section[^>]*id="slide-splash"[\s\S]*?<\/section>/);
   const rulesSection = pHtml.match(/<section[^>]*id="slide-rules"[\s\S]*?<\/section>/);
   assert.ok(splashSection && rulesSection, "В projector.html должны быть #slide-splash и #slide-rules");

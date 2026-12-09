@@ -531,14 +531,14 @@ body.projector-screen.idle-cursor .proj-status-badge { opacity: 0; pointer-event
 .media-stage-img {
   display: block;
   width: auto;
-  max-width: min(620px, 82vw);
-  max-height: clamp(120px, 27vh, 255px);
+  max-width: min(560px, 80vw);
+  max-height: clamp(105px, 21vh, 200px);
   border-radius: 12px;
   object-fit: contain;
 }
 body.projector-screen .media-stage-img {
   max-width: min(760px, 84vw);
-  max-height: clamp(160px, 34vh, 360px);
+  max-height: clamp(170px, 36vh, 380px);
 }
 
 .quote-stage-card {
@@ -568,8 +568,19 @@ body.projector-screen .quote-stage-text {
 }
 
 .modal-question-text {
-  font-size: clamp(1.02rem, min(2.1vw, 2.9vh), 1.85rem);
-  padding: clamp(8px, 1.2vh, 16px) 6px;
+  font-size: clamp(0.98rem, min(1.9vw, 2.5vh), 1.65rem);
+  padding: clamp(6px, 0.9vh, 12px) 6px;
+}
+body:not(.projector-screen) .buzzer-zone {
+  padding: clamp(8px, 1.2vh, 12px) 12px;
+  gap: 8px;
+}
+body:not(.projector-screen) .host-secret-card {
+  margin-top: 4px;
+  padding: 7px 12px;
+}
+body:not(.projector-screen) .modal-footer {
+  margin-top: 2px;
 }
 body.projector-screen #proj-question-text {
   font-size: clamp(1.25rem, min(2.7vw, 3.6vh), 2.45rem);

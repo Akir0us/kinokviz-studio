@@ -17,8 +17,6 @@ def wrap_silhouette_svg(title: str, bg_accent: str, shadow_shapes: str, reveal_s
             '<rect width="640" height="360" rx="18" fill="url(#spot)"/>'
             '<ellipse cx="320" cy="316" rx="220" ry="24" fill="#000" opacity="0.5"/>'
             f'<g filter="url(#rim)" fill="#060912" stroke="{bg_accent}" stroke-width="2.5">{shadow_shapes}</g>'
-            '<rect x="190" y="16" width="260" height="32" rx="16" fill="rgba(8,14,30,0.85)" stroke="rgba(251,191,36,0.5)"/>'
-            '<text x="320" y="37" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#fde68a">👤 КТО СКРЫВАЕТСЯ В ТЕНИ?</text>'
         )
     else:
         stage = (
