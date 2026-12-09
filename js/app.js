@@ -4,6 +4,7 @@
   const SFX = window.KinokvizAudio;
   const VFX = window.KinokvizVFX;
   const SYNC = window.KinokvizSync;
+  const MEDIA = window.KinokvizMedia;
   const STORAGE_KEY = "kinokviz_state_v2";
 
   const VALID_SLIDES = ["splash", "rules", "luck", "board", "warmup", "finale", "podium"];
@@ -331,7 +332,10 @@
           cell.textContent = w ? w.icon + " ✓" : "—";
           cell.disabled = true;
         } else {
-          cell.textContent = String(q.points);
+          const tag = MEDIA ? MEDIA.boardCellTag(q) : "";
+          cell.innerHTML = tag
+            ? '<span class="q-cell-num">' + q.points + '</span><span class="q-cell-tag">' + tag + '</span>'
+            : String(q.points);
           cell.addEventListener("click", function () {
             startQuestion(cIdx, qIdx);
           });
@@ -366,6 +370,7 @@
     document.getElementById("finale-fact").textContent = "🎬 Кинофакт: " + f.fact;
 
     const rev = Boolean(state.finaleState && state.finaleState.revealed);
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("finale-media-box"), f, rev);
     document.getElementById("finale-answer-box").classList.toggle("hidden", !rev);
     document.getElementById("btn-reveal-finale").classList.toggle("hidden", rev);
 
@@ -518,6 +523,7 @@
     document.getElementById("modal-pts-badge").textContent = q.points + " баллов";
     document.getElementById("modal-bonus-pill").classList.toggle("hidden", !q.bonus);
     document.getElementById("modal-question-text").textContent = q.q;
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("modal-media-box"), q, Boolean(aq.revealed));
 
     const buzzZone = document.getElementById("modal-buzzer-zone");
     const statusEl = document.getElementById("modal-buzzer-status");

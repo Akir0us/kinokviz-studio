@@ -8,7 +8,8 @@
   z-index: 1;
 }
 
-.topbar, .stage-container, .modal-backdrop { position: relative; z-index: 2; }
+.stage-container { position: relative; z-index: 2; }
+.topbar { position: fixed; z-index: 28; }
 .modal-backdrop { position: fixed; z-index: 50; }
 
 /* Индикатор Экрана 2 и кнопки студии в шапке пульта */
@@ -478,4 +479,99 @@ body.projector-screen.idle-cursor .proj-status-badge { opacity: 0; pointer-event
 
 @media (max-width: 1120px), (max-height: 680px) {
   .studio-dock { display: none; }
+}
+
+
+/* Визуальные раунды: GIF-кадры, тени-силуэты, картинки и карточки «Кто сказал цитату?» */
+.q-cell {
+  position: relative;
+}
+.q-cell-tag {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: clamp(0.65rem, 1.05vw, 0.92rem);
+  opacity: 0.88;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.question-media-box {
+  margin: 6px auto 8px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.media-stage-frame {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 10px 10px;
+  border-radius: 18px;
+  background: rgba(6, 11, 24, 0.88);
+  border: 2px solid var(--border-col);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 26px var(--accent-glow);
+  max-width: 100%;
+}
+.media-stage-frame.media-revealed {
+  border-color: var(--success);
+  box-shadow: 0 12px 36px rgba(34, 197, 94, 0.35);
+}
+.media-type-pill {
+  font-size: clamp(0.66rem, 0.95vw, 0.84rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.media-stage-img {
+  display: block;
+  width: auto;
+  max-width: min(620px, 82vw);
+  max-height: clamp(120px, 27vh, 255px);
+  border-radius: 12px;
+  object-fit: contain;
+}
+body.projector-screen .media-stage-img {
+  max-width: min(760px, 84vw);
+  max-height: clamp(160px, 34vh, 360px);
+}
+
+.quote-stage-card {
+  width: min(860px, 94%);
+  padding: clamp(12px, 2vh, 22px) clamp(16px, 2.5vw, 30px);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(16, 26, 54, 0.92), rgba(8, 13, 28, 0.96));
+  border: 2px solid var(--accent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 26px var(--accent-glow);
+  text-align: center;
+}
+.quote-stage-text {
+  font-size: clamp(1.05rem, min(2.3vw, 3.1vh), 2rem);
+  font-weight: 900;
+  font-style: italic;
+  color: #fef08a;
+  line-height: 1.28;
+  margin: 4px 0 6px;
+}
+body.projector-screen .quote-stage-text {
+  font-size: clamp(1.3rem, min(2.8vw, 3.8vh), 2.5rem);
+}
+.quote-stage-ctx {
+  font-size: clamp(0.76rem, 1.1vw, 0.96rem);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.modal-question-text {
+  font-size: clamp(1.02rem, min(2.1vw, 2.9vh), 1.85rem);
+  padding: clamp(8px, 1.2vh, 16px) 6px;
+}
+body.projector-screen #proj-question-text {
+  font-size: clamp(1.25rem, min(2.7vw, 3.6vh), 2.45rem);
+  padding: clamp(8px, 1.4vh, 18px) 8px;
 }

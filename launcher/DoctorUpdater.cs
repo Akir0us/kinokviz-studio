@@ -14,7 +14,7 @@ namespace KinokvizLauncher
             "version.json", "index.html", "projector.html", "doctor.html", "ПРОГРАММА_И_КНОПКИ.html",
             "css/style.css", "css/studio.css",
             "js/questions.js", "js/questions_adult.js", "js/audio.js", "js/vfx.js",
-            "js/sync.js", "js/engine.js", "js/app.js", "js/projector.js",
+            "js/sync.js", "js/engine.js", "js/media.js", "js/app.js", "js/projector.js",
             "lib/screens.js", "lib/doctor_updater.js", "server.js"
         };
 

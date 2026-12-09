@@ -181,6 +181,22 @@ namespace KinokvizLauncher
             return new Dictionary<string, object> { { "role", role }, { "profileDir", prof }, { "url", url }, { "rect", rect }, { "flags", flags } };
         }
 
+        private static void ClearProfileWindowPlacement(string prof)
+        {
+            try
+            {
+                string prefPath = Path.Combine(prof, "Default\\Preferences");
+                if (!File.Exists(prefPath)) return;
+                Dictionary<string, object> data = JsonUtil.ReadJsonDict(prefPath);
+                if (data == null || !data.ContainsKey("browser") || !(data["browser"] is Dictionary<string, object>)) return;
+                Dictionary<string, object> br = (Dictionary<string, object>)data["browser"];
+                bool changed = br.Remove("app_window_placement");
+                if (br.Remove("window_placement")) changed = true;
+                if (changed) JsonUtil.WriteJson(prefPath, data);
+            }
+            catch { }
+        }
+
         private static void SpawnPlannedWindow(string browserPath, Dictionary<string, object> item)
         {
             string url = Convert.ToString(item["url"]);
@@ -193,6 +209,7 @@ namespace KinokvizLauncher
                 return;
             }
             try { Directory.CreateDirectory(prof); } catch { }
+            ClearProfileWindowPlacement(prof);
             string extra = (flags != null && flags.Length > 0) ? (" " + string.Join(" ", flags)) : "";
             string args = string.Format("--user-data-dir=\"{0}\" --app=\"{1}\" --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required --window-position={2},{3} --window-size={4},{5}{6}",
                 prof, url, r["x"], r["y"], r["width"], r["height"], extra);

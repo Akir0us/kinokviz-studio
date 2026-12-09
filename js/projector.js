@@ -4,6 +4,7 @@
   const SFX = window.KinokvizAudio;
   const VFX = window.KinokvizVFX;
   const SYNC = window.KinokvizSync;
+  const MEDIA = window.KinokvizMedia;
 
   let state = ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
   let lastQuestionKey = null;
@@ -140,7 +141,10 @@
           const w = played.winnerTeamIdx !== null && state.teams[played.winnerTeamIdx];
           cell.textContent = w ? w.icon + " ✓" : "—";
         } else {
-          cell.textContent = String(q.points);
+          const tag = MEDIA ? MEDIA.boardCellTag(q) : "";
+          cell.innerHTML = tag
+            ? '<span class="q-cell-num">' + q.points + '</span><span class="q-cell-tag">' + tag + '</span>'
+            : String(q.points);
         }
         row.appendChild(cell);
       });
@@ -160,6 +164,7 @@
     document.getElementById("proj-finale-badge").textContent = "🌟 " + f.title + " (+" + f.points + " БАЛЛОВ)";
     document.getElementById("proj-finale-q").textContent = f.q;
     const fRev = Boolean(state.finaleState && state.finaleState.revealed);
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-finale-media-box"), f, fRev);
     document.getElementById("proj-finale-answer-box").classList.toggle("hidden", !fRev);
     document.getElementById("proj-finale-a").textContent = fRev ? f.a : "";
     document.getElementById("proj-finale-fact").textContent = fRev ? ("🎬 Кинофакт: " + f.fact) : "";
@@ -208,6 +213,7 @@
     document.getElementById("proj-modal-pts").textContent = q.points + " баллов";
     document.getElementById("proj-modal-bonus").classList.toggle("hidden", !q.bonus);
     document.getElementById("proj-question-text").textContent = q.q;
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-media-box"), q, Boolean(aq.revealed));
 
     const ts = state.timerSnapshot || { left: 25, total: 25 };
     const tNum = document.getElementById("proj-timer-num");

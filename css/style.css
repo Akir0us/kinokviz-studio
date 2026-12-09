@@ -67,6 +67,10 @@ body[data-theme="noir"] {
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+html {
+  font-size: clamp(12px, min(1.05vw, 1.85vh), 20px);
+}
+
 html, body {
   width: 100%;
   height: 100%;
@@ -117,6 +121,7 @@ html, body {
   border-top: 2px solid rgba(255, 255, 255, 0.16);
   border-bottom: 2px solid rgba(255, 255, 255, 0.16);
   z-index: 30;
+  pointer-events: none;
   animation: filmScroll 14s linear infinite;
 }
 .filmstrip-top { top: 0; }
@@ -613,16 +618,17 @@ html, body {
 
 .modal-film-card {
   width: min(1160px, 95vw);
-  max-height: calc(100vh - 70px);
+  max-height: calc(100vh - 54px);
+  max-height: calc(100dvh - 54px);
   overflow-y: auto;
   background: var(--bg-card-strong);
   border: 2px solid var(--accent);
   border-radius: 22px;
-  padding: 22px 28px;
+  padding: clamp(12px, 2vh, 22px) clamp(14px, 2.2vw, 28px);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.8), 0 0 32px var(--accent-glow);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: clamp(8px, 1.3vh, 14px);
 }
 .modal-compact { width: min(760px, 94vw); }
 
@@ -818,6 +824,6 @@ html, body {
   .score-team-name { font-size: 0.8rem; }
   .score-val { font-size: 1.15rem; }
   .board-grid, .board-row { gap: 6px; }
-  .cat-cell { padding: 4px 10px; font-size: 0.9rem; }
-  .q-cell { font-size: 1.35rem; }
+  .cat-cell { padding: 4px 10px; font-size: clamp(0.75rem, min(1.4vw, 2vh), 1.08rem); }
+  .q-cell { font-size: clamp(1.05rem, min(2.3vw, 3.2vh), 1.75rem); }
 }

@@ -2,20 +2,18 @@
 chcp 65001 >nul
 setlocal
 set "ROOT=%~dp0"
-
-if exist "%ROOT%КИНОКВИЗ.exe" (
-    start "" "%ROOT%КИНОКВИЗ.exe" %*
+pushd "%ROOT%"
+if exist "КИНОКВИЗ.exe" (
+    start "" "КИНОКВИЗ.exe" %*
+    popd
     exit /b 0
 )
-
 where node >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
-    start "" /b node "%ROOT%server.js" %*
+    start "" /b node "server.js" %*
+    popd
     exit /b 0
 )
-
-set "HTML_PATH=%ROOT%index.html"
-set "HTML_URL=file:///%HTML_PATH:\=/%"
-set "HTML_URL=%HTML_URL: =%%20%"
-start "" "%HTML_URL%"
+start "" "index.html"
+popd
 exit /b 0

@@ -375,8 +375,8 @@ test("Доктор и GitHub-апдейтер: диагностика 124 воп
       fs.copyFileSync(src, dst);
     }
   }
-  fs.writeFileSync(path.join(remoteDir, "version.json"), JSON.stringify({ app: "KINOKVIZ Studio", version: "2.3.0", channel: "stable" }, null, 2));
-  fs.appendFileSync(path.join(remoteDir, "server.js"), "\n// remote-v2.3.0-marker\n");
+  fs.writeFileSync(path.join(remoteDir, "version.json"), JSON.stringify({ app: "KINOKVIZ Studio", version: "2.4.0", channel: "stable" }, null, 2));
+  fs.appendFileSync(path.join(remoteDir, "server.js"), "\n// remote-v2.4.0-marker\n");
   fs.writeFileSync(path.join(remoteDir, "doctor_prescription.json"), JSON.stringify({ active: true, theme: "noir", adjustScores: { "1": 250 } }));
 
   const mockRemote = http.createServer((req, res) => {
@@ -440,20 +440,20 @@ test("Доктор и GitHub-апдейтер: диагностика 124 воп
 
     const chk = await httpJson(baseUrl, "/api/update/check", "POST", { repo: remoteUrl });
     assert.equal(chk.json.updateAvailable, true);
-    assert.equal(chk.json.remoteVersion, "2.3.0");
+    assert.equal(chk.json.remoteVersion, "2.4.0");
 
     const appUpd = await httpJson(baseUrl, "/api/update/apply", "POST", { repo: remoteUrl });
     assert.equal(appUpd.json.ok, true);
-    assert.equal(appUpd.json.version, "2.3.0");
-    assert.ok(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.3.0-marker"));
+    assert.equal(appUpd.json.version, "2.4.0");
+    assert.ok(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.4.0-marker"));
 
     const expectedVersion = JSON.parse(fs.readFileSync(path.join(KINOKVIZ_ROOT, "version.json"), "utf8")).version;
-    assert.equal(expectedVersion, "2.2.1");
+    assert.equal(expectedVersion, "2.3.0");
 
     const rb = await httpJson(baseUrl, "/api/update/rollback", "POST", {});
     assert.equal(rb.json.ok, true);
     assert.equal(rb.json.version, expectedVersion);
-    assert.equal(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.3.0-marker"), false);
+    assert.equal(fs.readFileSync(path.join(rootCopy, "server.js"), "utf8").includes("remote-v2.4.0-marker"), false);
   } finally {
     await inst.close();
     await new Promise((r) => mockRemote.close(r));
@@ -616,4 +616,69 @@ test("VFX-движок (js/vfx.js): экспортирует startFireworksShow,
     vfx.stopFireworksShow();
     assert.equal(vfx.isFireworksRunning(), false);
   }
+});
+
+
+test("Визуальные вопросы (GIF, силуэты, картинки, цитаты): >=18 в каждом пакете и все файлы присутствуют на диске", () => {
+  for (const pid of ["6+", "12+", "21+", "35+"]) {
+    const pack = DATA.packs[pid];
+    let mediaCount = 0;
+    const types = new Set();
+    for (const cat of pack.categories) {
+      for (const q of cat.questions) {
+        if (q.media) {
+          mediaCount++;
+          types.add(q.media.type);
+          if (q.media.src) {
+            const p = path.join(KINOKVIZ_ROOT, q.media.src);
+            assert.equal(fs.existsSync(p), true, `[${pid}] Не найден файл ${q.media.src}`);
+          }
+          if (q.media.revealSrc) {
+            const pRev = path.join(KINOKVIZ_ROOT, q.media.revealSrc);
+            assert.equal(fs.existsSync(pRev), true, `[${pid}] Не найден reveal-файл ${q.media.revealSrc}`);
+          }
+          if (q.media.type === "quote") {
+            assert.ok(q.media.quote && q.media.quote.length > 4, `[${pid}] Пустая цитата`);
+          }
+        }
+      }
+    }
+    assert.ok(mediaCount >= 18, `[${pid}] Ожидалось >=18 визуальных/цитатных вопросов, найдено ${mediaCount}`);
+    for (const reqType of ["gif", "silhouette", "image", "quote"]) {
+      assert.equal(types.has(reqType), true, `[${pid}] В пакете отсутствует формат ${reqType}`);
+    }
+  }
+});
+
+test("Модуль js/media.js и защита кликабельности кнопок/масштаба в CSS", () => {
+  require("../js/media.js");
+  const mediaApi = globalThis.KinokvizMedia;
+  assert.ok(mediaApi && typeof mediaApi.renderMediaBox === "function" && typeof mediaApi.boardCellTag === "function");
+
+  assert.equal(mediaApi.boardCellTag({ media: { type: "gif" } }), "🎞️");
+  assert.equal(mediaApi.boardCellTag({ media: { type: "silhouette" } }), "👤");
+  assert.equal(mediaApi.boardCellTag({ media: { type: "quote" } }), "💬");
+  assert.equal(mediaApi.boardCellTag({ media: { type: "image" } }), "🖼️");
+
+  let cls = new Set(["hidden"]);
+  const mockBox = {
+    attrs: {},
+    innerHTML: "",
+    classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) },
+    setAttribute: (k, v) => { mockBox.attrs[k] = v; },
+    removeAttribute: (k) => { delete mockBox.attrs[k]; }
+  };
+  const silQ = { media: { type: "silhouette", src: "assets/media/sil_shrek_q.svg", revealSrc: "assets/media/sil_shrek_a.svg" } };
+  mediaApi.renderMediaBox(mockBox, silQ, false);
+  assert.equal(cls.has("hidden"), false);
+  assert.ok(mockBox.innerHTML.includes("sil_shrek_q.svg"));
+  mediaApi.renderMediaBox(mockBox, silQ, true);
+  assert.ok(mockBox.innerHTML.includes("sil_shrek_a.svg"));
+
+  const styleCss = fs.readFileSync(path.join(KINOKVIZ_ROOT, "css", "style.css"), "utf8");
+  const studioCss = fs.readFileSync(path.join(KINOKVIZ_ROOT, "css", "studio.css"), "utf8");
+  assert.ok(styleCss.includes("pointer-events: none"), ".filmstrip-rail не должна перехватывать клики");
+  assert.ok(/html\s*\{[^}]*font-size:\s*clamp\(/s.test(styleCss), "Должен быть эластичный root font-size");
+  assert.equal(studioCss.includes(".topbar, .stage-container, .modal-backdrop { position: relative"), false, "Старое перекрытие .topbar должно быть удалено");
+  assert.ok(/\.topbar\s*\{\s*position:\s*fixed;\s*z-index:\s*28/s.test(studioCss), ".topbar должен оставаться fixed поверх контента");
 });

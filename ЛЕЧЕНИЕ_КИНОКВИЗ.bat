@@ -2,17 +2,18 @@
 chcp 65001 >nul
 setlocal
 set "ROOT=%~dp0"
-
-if exist "%ROOT%КИНОКВИЗ.exe" (
-    start "" "%ROOT%КИНОКВИЗ.exe" --doctor
+pushd "%ROOT%"
+if exist "КИНОКВИЗ.exe" (
+    start "" "КИНОКВИЗ.exe" --doctor
+    popd
     exit /b 0
 )
-
 where node >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
-    start "" /b node "%ROOT%server.js" --doctor
+    start "" /b node "server.js" --doctor
+    popd
     exit /b 0
 )
-
-start "" "%ROOT%doctor.html"
+start "" "doctor.html"
+popd
 exit /b 0
