@@ -52,6 +52,9 @@ def build_bundle() -> Path:
     docx_src = SRC_ROOT.parent / "ВОПРОСЫ_ДЛЯ_РЕДАКЦИИ.docx"
     if docx_src.is_file():
         shutil.copy2(docx_src, BUNDLE_DIR / "ВОПРОСЫ_ДЛЯ_РЕДАКЦИИ.docx")
+    per_group_src = SRC_ROOT.parent / "ПЕЧАТЬ_ВОПРОСЫ_ПО_ГРУППАМ"
+    if per_group_src.is_dir():
+        shutil.copytree(per_group_src, BUNDLE_DIR / "ПЕЧАТЬ_ВОПРОСЫ_ПО_ГРУППАМ", dirs_exist_ok=True)
 
     # Verify both Windows .exe and Mac Python server from inside portable bundle
     win_diag = subprocess.check_output(

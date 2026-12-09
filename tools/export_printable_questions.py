@@ -107,8 +107,15 @@ SPARE_IDEAS = [
 ]
 
 
-def export_html_and_md(data: dict, real_map: dict) -> tuple[Path, Path]:
-    pack_order = ["6+", "12+", "21+", "35+"]
+def export_html_and_md(
+    data: dict,
+    real_map: dict,
+    pack_order: list[str] | None = None,
+    html_out_path: Path | None = None,
+    md_out_path: Path | None = None,
+    base_href: str = "",
+) -> tuple[Path, Path]:
+    pack_order = pack_order or ["6+", "12+", "21+", "35+"]
     pack_colors = {"6+": "#0ea5e9", "12+": "#8b5cf6", "21+": "#e11d48", "35+": "#b45309"}
 
     sections_html = []
@@ -221,7 +228,8 @@ def export_html_and_md(data: dict, real_map: dict) -> tuple[Path, Path]:
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <title>КИНОКВИЗ — Таблица вопросов для печати и редакции</title>
+  {f'<base href="{html.escape(base_href)}" />' if base_href else ''}
+  <title>КИНОКВИЗ — Таблица вопросов ({html.escape(', '.join(pack_order))})</title>
   <style>
     @page {{ size: A4 landscape; margin: 9mm; }}
     * {{ box-sizing: border-box; }}
@@ -329,14 +337,17 @@ def export_html_and_md(data: dict, real_map: dict) -> tuple[Path, Path]:
 </html>
 """
 
-    html_out = ROOT / "ВОПРОСЫ_ДЛЯ_РЕДАКЦИИ.html"
-    md_out = ROOT / "ВОПРОСЫ_ДЛЯ_РЕДАКЦИИ.md"
+    html_out = html_out_path or (ROOT / "ВОПРОСЫ_ДЛЯ_РЕДАКЦИИ.html")
+    md_out = md_out_path or (ROOT / "ВОПРОСЫ_ДЛЯ_РЕДАКЦИИ.md")
+    html_out.parent.mkdir(parents=True, exist_ok=True)
     html_out.write_text(doc_html, encoding="utf-8")
-    md_out.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    if md_out_path is not False:
+        md_out.parent.mkdir(parents=True, exist_ok=True)
+        md_out.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
     return html_out, md_out
 
 
-def export_docx(data: dict, real_map: dict, out_paths: list[Path]) -> list[Path]:
+def export_docx(data: dict, real_map: dict, out_paths: list[Path], pack_order: list[str] | None = None) -> list[Path]:
     from PIL import Image
     from docx import Document
     from docx.enum.section import WD_ORIENT
@@ -403,7 +414,7 @@ def export_docx(data: dict, real_map: dict, out_paths: list[Path]) -> list[Path]
     col_widths = [Cm(1.8), Cm(3.4), Cm(3.1), Cm(8.5), Cm(6.7), Cm(4.2)]
     headers = ["Код / Цена", "Тема и тип", "Визуал", "Вопрос и варианты (можно править)", "Ответ и кинофакт", "Статус / Перенос"]
 
-    pack_order = ["6+", "12+", "21+", "35+"]
+    pack_order = pack_order or ["6+", "12+", "21+", "35+"]
     pack_hex = {"6+": "0284C7", "12+": "7C3AED", "21+": "BE123C", "35+": "B45309"}
 
     for idx, pid in enumerate(pack_order):
@@ -550,22 +561,37 @@ def export_docx(data: dict, real_map: dict, out_paths: list[Path]) -> list[Path]
             rf.bold = True
             rf.font.size = Pt(9.5)
 
-    doc.add_page_break()
-    hs = doc.add_paragraph()
-    rs = hs.add_run("💡 Запасные идеи из «Киномании» (если захотите добавить или заменить)")
-    rs.bold = True
-    rs.font.size = Pt(13)
-    for title, desc, rec in SPARE_IDEAS:
-        p = doc.add_paragraph(style="List Bullet")
-        r1 = p.add_run(f"{title} — ")
-        r1.bold = True
-        p.add_run(f"{desc} ({rec})")
+        warmups = data.get("adultWarmupPrompts") if pid in ("21+", "35+") else data.get("warmupPrompts")
+        if warmups:
+            pw = doc.add_paragraph()
+            pw.paragraph_format.space_before = Pt(3)
+            rw_h = pw.add_run("⚡ Разминка / Антракт: ")
+            rw_h.bold = True
+            rw_h.font.size = Pt(8.5)
+            rw_b = pw.add_run(" | ".join(f"{w.get('title', '')}: {w.get('text', '')}" for w in warmups))
+            rw_b.font.size = Pt(8.5)
+            rw_b.font.color.rgb = RGBColor(0x47, 0x55, 0x69)
+
+    if len(pack_order) > 1 or pack_order[0] in ("6+", "12+"):
+        doc.add_page_break()
+        hs = doc.add_paragraph()
+        rs = hs.add_run("💡 Запасные идеи из «Киномании» (если захотите добавить или заменить)")
+        rs.bold = True
+        rs.font.size = Pt(13)
+        for title, desc, rec in SPARE_IDEAS:
+            p = doc.add_paragraph(style="List Bullet")
+            r1 = p.add_run(f"{title} — ")
+            r1.bold = True
+            p.add_run(f"{desc} ({rec})")
 
     saved = []
     for p in out_paths:
         p.parent.mkdir(parents=True, exist_ok=True)
-        doc.save(str(p))
-        saved.append(p)
+        try:
+            doc.save(str(p))
+            saved.append(p)
+        except PermissionError:
+            print(f"Skipped locked (currently open in Word): {p}")
     return saved
 
 
@@ -576,6 +602,23 @@ def export_all() -> tuple[Path, Path, list[Path]]:
     if PORTABLE_DIR.exists():
         docx_targets.append(PORTABLE_DIR / "ВОПРОСЫ_ДЛЯ_РЕДАКЦИИ.docx")
     saved_docx = export_docx(data, real_map, docx_targets)
+
+    # Also export dedicated per-age-group DOCX & HTML files
+    per_group_dirs = [KOCHUYKA_DIR / "ПЕЧАТЬ_ВОПРОСЫ_ПО_ГРУППАМ"]
+    if PORTABLE_DIR.exists():
+        per_group_dirs.append(PORTABLE_DIR / "ПЕЧАТЬ_ВОПРОСЫ_ПО_ГРУППАМ")
+    for pid in ("6+", "12+", "21+", "35+"):
+        targets = [d / f"ВОПРОСЫ_{pid}.docx" for d in per_group_dirs]
+        saved_docx.extend(export_docx(data, real_map, targets, pack_order=[pid]))
+        if PORTABLE_DIR.exists():
+            export_html_and_md(
+                data,
+                real_map,
+                pack_order=[pid],
+                html_out_path=PORTABLE_DIR / "ПЕЧАТЬ_ВОПРОСЫ_ПО_ГРУППАМ" / f"ВОПРОСЫ_{pid}.html",
+                md_out_path=PORTABLE_DIR / "ПЕЧАТЬ_ВОПРОСЫ_ПО_ГРУППАМ" / f"ВОПРОСЫ_{pid}.md",
+                base_href="../",
+            )
     return h, m, saved_docx
 
 
