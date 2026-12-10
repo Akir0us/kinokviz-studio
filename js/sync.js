@@ -5,17 +5,21 @@
   const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("kinokviz_dual_v2") : null;
   const senderId = Math.random().toString(36).slice(2, 10);
   let stateListeners = [], eventListeners = [], connListeners = [];
-  let lastSeq = 0, sseProjectorCount = 0, bcLastPing = 0, currentRole = "client", esRef = null;
+  let lastSeq = 0, sseProjectorCount = 0, buzzerTeams = {}, bcLastPing = 0, currentRole = "client", esRef = null;
 
   function isProjectorConnected() {
     if (sseProjectorCount > 0) return true;
     return (Date.now() - bcLastPing) < 4800;
   }
 
+  function getBuzzerTeams() {
+    return buzzerTeams || {};
+  }
+
   function notifyState(st) { stateListeners.forEach(function (fn) { try { fn(st); } catch (_) {} }); }
   function notifyConn() {
     const alive = isProjectorConnected();
-    connListeners.forEach(function (fn) { try { fn(alive, sseProjectorCount); } catch (_) {} });
+    connListeners.forEach(function (fn) { try { fn(alive, sseProjectorCount, buzzerTeams); } catch (_) {} });
   }
   function notifyEvent(ev) {
     if (ev && ev.type === "doctor_reload") {
@@ -36,6 +40,10 @@
       es.onmessage = function (m) {
         try {
           const pkt = JSON.parse(m.data);
+          if (pkt.buzzerTeams && typeof pkt.buzzerTeams === "object") {
+            buzzerTeams = pkt.buzzerTeams;
+            notifyConn();
+          }
           if (typeof pkt.projectorCount === "number") {
             sseProjectorCount = pkt.projectorCount;
             notifyConn();
@@ -93,6 +101,10 @@
       return fetch("/api/state", { cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
+          if (d && d.buzzerTeams && typeof d.buzzerTeams === "object") {
+            buzzerTeams = d.buzzerTeams;
+            notifyConn();
+          }
           if (d && typeof d.projectorCount === "number") {
             sseProjectorCount = d.projectorCount;
             notifyConn();
@@ -154,6 +166,7 @@
     publish: publish,
     sendEvent: sendEventOnly,
     isProjectorConnected: isProjectorConnected,
+    getBuzzerTeams: getBuzzerTeams,
     onState: function (fn) { stateListeners.push(fn); },
     onEvent: function (fn) { eventListeners.push(fn); },
     onConnection: function (fn) { connListeners.push(fn); }

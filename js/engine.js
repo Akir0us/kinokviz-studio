@@ -70,6 +70,7 @@
       hostPeekAnswer: options.hostPeekAnswer !== false,
       customTimerSec: Number(options.customTimerSec) > 0 ? Number(options.customTimerSec) : 0,
       teams: makeTeams(teamCount, options.teams),
+      setupTeamIdx: 0,
       currentTurnTeamIdx: 0,
       playedCells: {},
       activeQuestion: null,
@@ -110,6 +111,7 @@
     state.customTopics = clean.length ? clean : null;
     state.playedCells = {};
     state.activeQuestion = null;
+    state.setupTeamIdx = 0;
     state.currentTurnTeamIdx = 0;
     state.warmupStepIdx = 0;
     state.warmupShownAuto = false;
@@ -178,6 +180,7 @@
     }
     state.playedCells = {};
     state.activeQuestion = null;
+    state.setupTeamIdx = 0;
     state.currentTurnTeamIdx = 0;
     state.warmupStepIdx = 0;
     state.warmupShownAuto = false;
@@ -206,6 +209,7 @@
   function setTeamCount(state, count) {
     state.teams = makeTeams(count, state.teams);
     const n = state.teams.length;
+    if ((state.setupTeamIdx || 0) >= n) state.setupTeamIdx = Math.max(0, n - 1);
     if (state.currentTurnTeamIdx >= n) {
       state.currentTurnTeamIdx = 0;
     }

@@ -133,6 +133,34 @@
       ? "Отвечает команда, первой подавшая сигнал! <strong>При ошибке право ответа сразу переходит соперникам!</strong>"
       : "Отвечает выбранная команда (или кто спокойно поднял руку). <strong>При ошибке ход сразу переходит другой команде!</strong>";
 
+    // Teams Solo QR (Slide 3)
+    const tCount = state.teams.length || 1;
+    const tIdx = Math.max(0, Math.min(tCount - 1, Number(state.setupTeamIdx) || 0));
+    const curTeam = state.teams[tIdx];
+    const bTeams = (SYNC && typeof SYNC.getBuzzerTeams === "function") ? SYNC.getBuzzerTeams() : {};
+    if (curTeam) {
+      const badgeEl = document.getElementById("proj-team-step-badge");
+      if (badgeEl) badgeEl.textContent = "КОМАНДА " + (tIdx + 1) + " ИЗ " + tCount + " • СКАНИРУЙТЕ QR НА ТЕЛЕФОН";
+      const nameEl = document.getElementById("proj-solo-team-name");
+      if (nameEl) {
+        nameEl.textContent = curTeam.icon + " " + curTeam.name;
+        nameEl.style.color = curTeam.color || "#fbbf24";
+      }
+      const qrEl = document.getElementById("proj-solo-qr-svg");
+      const baseUrl = state.qrBaseUrl || (location.origin + "/buzzer.html");
+      const teamUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "team=" + tIdx;
+      if (qrEl && window.KinokvizQR && /^https?:\/\//i.test(teamUrl)) {
+        qrEl.innerHTML = window.KinokvizQR.renderSvg(teamUrl, 300);
+      }
+      const stEl = document.getElementById("proj-solo-qr-status");
+      const phonesHere = Number(bTeams[String(tIdx)] || 0);
+      if (stEl) {
+        stEl.textContent = phonesHere > 0
+          ? "🟢 Телефонов подключено к команде: " + phonesHere + " — кнопка готова!"
+          : "📱 Наведите камеру телефона на этот QR — сразу откроется кнопка команды!";
+      }
+    }
+
     // Board
     const sb = document.getElementById("proj-scoreboard");
     sb.innerHTML = "";
@@ -385,6 +413,9 @@
 
   if (SYNC) {
     SYNC.init("projector");
+    SYNC.onConnection(function () {
+      if (state.slide === "teams") renderProjector();
+    });
     SYNC.onState(function (nextState) {
       if (nextState && nextState.packId) {
         state = nextState;

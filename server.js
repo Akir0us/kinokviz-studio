@@ -108,11 +108,15 @@ function createKinokvizServer(options) {
   function getCounts() {
     let projectorCount = 0;
     let operatorCount = 0;
+    const buzzerTeams = {};
     for (const c of clients) {
       if (c.role === "projector") projectorCount++;
       if (c.role === "operator") operatorCount++;
+      if (c.role === "buzzer" && c.team !== "") {
+        buzzerTeams[c.team] = (buzzerTeams[c.team] || 0) + 1;
+      }
     }
-    return { projectorCount, operatorCount, totalClients: clients.size };
+    return { projectorCount, operatorCount, buzzerTeams, totalClients: clients.size };
   }
 
   function setState(nextState) {
@@ -132,12 +136,13 @@ function createKinokvizServer(options) {
   function broadcast(payload) {
     seq++;
     const counts = getCounts();
-    const msg = JSON.stringify({
+      const msg = JSON.stringify({
       seq,
       sender: payload && payload.sender ? payload.sender : "server",
       state: payload && payload.state !== undefined ? payload.state : undefined,
       event: payload && payload.event !== undefined ? payload.event : undefined,
-      projectorCount: counts.projectorCount
+      projectorCount: counts.projectorCount,
+      buzzerTeams: counts.buzzerTeams
     });
     for (const c of clients) {
       try { c.res.write(`data: ${msg}\n\n`); } catch (_) {}
@@ -212,21 +217,22 @@ function createKinokvizServer(options) {
       if (pathname === "/api/events" && req.method === "GET") {
         const role = u.searchParams.get("role") || "client";
         const sender = u.searchParams.get("sender") || "";
+        const team = u.searchParams.get("team") || "";
         res.writeHead(200, {
           "Content-Type": "text/event-stream; charset=utf-8",
           "Cache-Control": "no-cache, no-transform",
           Connection: "keep-alive"
         });
-        const client = { res, role, sender };
+        const client = { res, role, sender, team };
         clients.add(client);
         const counts = getCounts();
-        res.write(`data: ${JSON.stringify({ seq, sender: "server", state: gameState, projectorCount: counts.projectorCount })}\n\n`);
-        if (role === "projector") broadcast({});
+        res.write(`data: ${JSON.stringify({ seq, sender: "server", state: gameState, projectorCount: counts.projectorCount, buzzerTeams: counts.buzzerTeams })}\n\n`);
+        if (role === "projector" || role === "buzzer") broadcast({});
         const hb = setInterval(() => { try { res.write(": ping\n\n"); } catch (_) {} }, 18000);
         req.on("close", () => {
           clearInterval(hb);
           clients.delete(client);
-          if (role === "projector") broadcast({});
+          if (role === "projector" || role === "buzzer") broadcast({});
         });
         return;
       }

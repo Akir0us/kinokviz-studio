@@ -23,6 +23,7 @@ namespace KinokvizLauncher
         public NetworkStream Stream;
         public string Role;
         public string Sender;
+        public string Team;
     }
 
     internal sealed partial class BuiltinServer

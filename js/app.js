@@ -7,7 +7,7 @@
   const MEDIA = window.KinokvizMedia;
   const STORAGE_KEY = "kinokviz_state_v2";
 
-  const VALID_SLIDES = ["splash", "rules", "luck", "board", "warmup", "finale", "podium"];
+  const VALID_SLIDES = ["splash", "rules", "teams", "luck", "board", "warmup", "finale", "podium"];
   const RESERVED_JUDGE_KEYS = ["Enter", "NumpadEnter", "Backspace", "Escape"];
 
   let state = loadSavedState() || ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
@@ -173,6 +173,7 @@
     const alive = SYNC ? SYNC.isProjectorConnected() : Boolean(projectorWindowRef && !projectorWindowRef.closed);
     pill.classList.toggle("connected", alive);
     txt.textContent = alive ? "Экран 2: В эфире" : "Экран 2: Открыть";
+    if (state.slide === "teams") updateTeamsPhoneIndicators();
   }
   function renderSplash() {
     const packBox = document.getElementById("pack-selector");
@@ -201,54 +202,6 @@
       card.classList.toggle("active", card.getAttribute("data-theme-pick") === state.theme);
     });
 
-    const countBar = document.getElementById("team-count-bar");
-    countBar.innerHTML = "";
-    [2, 3, 4, 5, 6, 7, 8].forEach(function (cnt) {
-      const pill = document.createElement("button");
-      pill.className = "count-pill" + (state.teams.length === cnt ? " active" : "");
-      pill.textContent = cnt === 2 ? "2 (Дуэль)" : String(cnt);
-      pill.addEventListener("click", function () {
-        ENG.setTeamCount(state, cnt);
-        saveState();
-        renderSplash();
-      });
-      countBar.appendChild(pill);
-    });
-
-    document.getElementById("penalty-mode-select").value = state.penaltyMode || "none";
-    document.getElementById("signal-mode-select").value = state.signalMode || "hand";
-
-    const inputsRow = document.getElementById("team-inputs-row");
-    inputsRow.innerHTML = "";
-    state.teams.forEach(function (t, idx) {
-      const chip = document.createElement("div");
-      chip.className = "team-input-chip";
-      chip.style.borderLeftColor = t.color;
-      const iconSpan = document.createElement("span");
-      iconSpan.textContent = t.icon;
-      const inp = document.createElement("input");
-      inp.type = "text";
-      inp.value = t.name;
-      inp.maxLength = 26;
-      inp.setAttribute("aria-label", "Название команды " + (idx + 1));
-      inp.addEventListener("input", function () {
-        ENG.renameTeam(state, idx, inp.value);
-        saveState();
-        updateSplashQrTitles();
-      });
-      const tag = document.createElement("span");
-      tag.className = "hotkey-tag";
-      tag.textContent = formatKeyLabel(t);
-      chip.append(iconSpan, inp, tag);
-      inputsRow.appendChild(chip);
-    });
-    renderSplashTeamQrs();
-    const qBtn = document.getElementById("btn-toggle-proj-qr");
-    if (qBtn) {
-      qBtn.textContent = state.showQrOverlay ? "✕ Скрыть QR с Проектора" : "📺 Показать QR на Проекторе";
-      qBtn.classList.toggle("active", Boolean(state.showQrOverlay));
-    }
-
     const curPack = activePack();
     const cBadge = document.getElementById("custom-pack-badge");
     if (cBadge) {
@@ -269,6 +222,26 @@
   }
 
   function renderRules() {
+    const countBar = document.getElementById("team-count-bar");
+    if (countBar) {
+      countBar.innerHTML = "";
+      [2, 3, 4, 5, 6, 7, 8].forEach(function (cnt) {
+        const pill = document.createElement("button");
+        pill.className = "count-pill" + (state.teams.length === cnt ? " active" : "");
+        pill.textContent = cnt === 2 ? "2 (Дуэль)" : String(cnt);
+        pill.addEventListener("click", function () {
+          ENG.setTeamCount(state, cnt);
+          saveState();
+          renderRules();
+        });
+        countBar.appendChild(pill);
+      });
+    }
+    const penSel = document.getElementById("penalty-mode-select");
+    if (penSel) penSel.value = state.penaltyMode || "none";
+    const sigSel = document.getElementById("signal-mode-select");
+    if (sigSel) sigSel.value = state.signalMode || "hand";
+
     const showcase = document.getElementById("rules-teams-showcase");
     showcase.innerHTML = "";
     state.teams.forEach(function (t) {
@@ -502,6 +475,7 @@
     }
     if (state.slide === "splash") renderSplash();
     if (state.slide === "rules") renderRules();
+    if (state.slide === "teams") renderTeams();
     if (state.slide === "board") renderBoard();
     if (state.slide === "warmup") renderWarmup();
     if (state.slide === "finale") renderFinale();
@@ -769,34 +743,149 @@
     };
   }
 
-  function updateSplashQrTitles() {
-    document.querySelectorAll("#splash-team-qr-grid .team-qr-card").forEach(function (card, idx) {
-      const t = state.teams[idx];
-      const titleEl = card.querySelector(".team-qr-title");
-      if (t && titleEl) titleEl.textContent = t.icon + " " + t.name;
+  function renderSplashTeamQrs() {
+    renderTeams();
+  }
+
+  function renderTeams() {
+    const n = state.teams.length || 1;
+    let curIdx = Number(state.setupTeamIdx) || 0;
+    if (curIdx < 0 || curIdx >= n) {
+      curIdx = 0;
+      state.setupTeamIdx = 0;
+    }
+    const t = state.teams[curIdx];
+    const bTeams = (SYNC && typeof SYNC.getBuzzerTeams === "function") ? SYNC.getBuzzerTeams() : {};
+
+    const badge = document.getElementById("team-step-badge");
+    if (badge) badge.textContent = "ШАГ 3 • ЗНАКОМСТВО И QR ДЛЯ КОМАНДЫ " + (curIdx + 1) + " ИЗ " + n;
+
+    const tabs = document.getElementById("team-step-tabs");
+    if (tabs) {
+      tabs.innerHTML = "";
+      state.teams.forEach(function (tm, i) {
+        const cnt = Number(bTeams[String(i)] || 0);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "team-step-tab" + (i === curIdx ? " active" : "");
+        btn.style.setProperty("--team-col", tm.color);
+        btn.textContent = (i + 1) + ". " + tm.icon + " " + tm.name + (cnt > 0 ? " (📱" + cnt + ")" : "");
+        btn.addEventListener("click", function () {
+          state.setupTeamIdx = i;
+          state.showQrOverlay = false;
+          saveState();
+          renderTeams();
+        });
+        tabs.appendChild(btn);
+      });
+    }
+
+    const iconEl = document.getElementById("team-single-icon");
+    const nameInp = document.getElementById("team-single-name-input");
+    const stEl = document.getElementById("team-phone-status");
+    if (iconEl && t) iconEl.textContent = t.icon;
+    if (nameInp && t) {
+      if (document.activeElement !== nameInp || nameInp.getAttribute("data-team-idx") !== String(curIdx)) {
+        nameInp.value = t.name;
+        nameInp.setAttribute("data-team-idx", String(curIdx));
+      }
+      nameInp.oninput = function () {
+        ENG.renameTeam(state, curIdx, nameInp.value);
+        saveState();
+        updateSplashQrTitles();
+      };
+    }
+    if (stEl) {
+      const phonesHere = Number(bTeams[String(curIdx)] || 0);
+      stEl.textContent = phonesHere > 0
+        ? "🟢 Подключено с телефона: " + phonesHere + " уст. — можно переходить дальше!"
+        : "⏳ Отсканируйте QR на Проекторе — кнопка подключится автоматически";
+      stEl.classList.toggle("connected", phonesHere > 0);
+    }
+
+    const prevBtn = document.getElementById("btn-team-prev");
+    const nextBtn = document.getElementById("btn-team-next");
+    if (prevBtn) prevBtn.disabled = curIdx <= 0;
+    if (nextBtn) nextBtn.classList.toggle("hidden", curIdx >= n - 1);
+
+    const qBtn = document.getElementById("btn-toggle-proj-qr");
+    if (qBtn) {
+      qBtn.textContent = state.showQrOverlay ? "✕ Скрыть общие QR" : "📺 Все QR разом";
+      qBtn.classList.toggle("active", Boolean(state.showQrOverlay));
+    }
+
+    const inputsRow = document.getElementById("team-inputs-row");
+    if (inputsRow) {
+      inputsRow.innerHTML = "";
+      state.teams.forEach(function (tm, idx) {
+        const chip = document.createElement("div");
+        chip.className = "team-input-chip";
+        chip.style.borderLeftColor = tm.color;
+        const iconSpan = document.createElement("span");
+        iconSpan.textContent = tm.icon;
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = tm.name;
+        inp.maxLength = 26;
+        inp.setAttribute("aria-label", "Название команды " + (idx + 1));
+        inp.addEventListener("input", function () {
+          ENG.renameTeam(state, idx, inp.value);
+          if (idx === curIdx && nameInp) nameInp.value = inp.value;
+          saveState();
+          updateSplashQrTitles();
+        });
+        const tag = document.createElement("span");
+        tag.className = "hotkey-tag";
+        tag.textContent = formatKeyLabel(tm);
+        chip.append(iconSpan, inp, tag);
+        inputsRow.appendChild(chip);
+      });
+    }
+
+    const sel = document.getElementById("splash-lan-select");
+    const qrBox = document.getElementById("team-single-qr-svg");
+    const qrLink = document.getElementById("team-single-qr-link");
+    loadNetworkAdapters(function (adapters, activeUrl) {
+      fillLanSelect(sel, adapters, activeUrl);
+      const teamUrl = activeUrl + (activeUrl.includes("?") ? "&" : "?") + "team=" + curIdx;
+      if (qrBox && window.KinokvizQR && /^https?:\/\//i.test(teamUrl)) {
+        qrBox.innerHTML = window.KinokvizQR.renderSvg(teamUrl, 176);
+      }
+      if (qrLink) {
+        qrLink.href = teamUrl;
+        qrLink.textContent = teamUrl.replace(/^https?:\/\//, "") + " (тест)";
+      }
     });
   }
 
-  function renderSplashTeamQrs() {
-    const grid = document.getElementById("splash-team-qr-grid");
-    const sel = document.getElementById("splash-lan-select");
-    if (!grid) return;
-    loadNetworkAdapters(function (adapters, activeUrl) {
-      fillLanSelect(sel, adapters, activeUrl);
-      grid.innerHTML = "";
-      state.teams.forEach(function (t, idx) {
-        const teamUrl = activeUrl + (activeUrl.includes("?") ? "&" : "?") + "team=" + idx;
-        const card = document.createElement("div");
-        card.className = "team-qr-card";
-        card.style.setProperty("--team-col", t.color);
-        const qrHtml = (window.KinokvizQR && /^https?:\/\//i.test(teamUrl)) ? window.KinokvizQR.renderSvg(teamUrl, 108) : "";
-        card.innerHTML =
-          '<div class="team-qr-title">' + escapeHtml(t.icon + " " + t.name) + "</div>" +
-          '<div class="team-qr-svg">' + qrHtml + "</div>" +
-          '<a class="team-qr-link" href="' + escapeHtml(teamUrl) + '" target="_blank" rel="noopener">?team=' + idx + " (тест)</a>";
-        grid.appendChild(card);
-      });
+  function updateTeamsPhoneIndicators() {
+    const curIdx = Number(state.setupTeamIdx) || 0;
+    const bTeams = (SYNC && typeof SYNC.getBuzzerTeams === "function") ? SYNC.getBuzzerTeams() : {};
+    const stEl = document.getElementById("team-phone-status");
+    if (stEl) {
+      const phonesHere = Number(bTeams[String(curIdx)] || 0);
+      stEl.textContent = phonesHere > 0
+        ? "🟢 Подключено с телефона: " + phonesHere + " уст. — можно переходить дальше!"
+        : "⏳ Отсканируйте QR на Проекторе — кнопка подключится автоматически";
+      stEl.classList.toggle("connected", phonesHere > 0);
+    }
+    updateSplashQrTitles();
+  }
+
+  function updateSplashQrTitles() {
+    const curIdx = Number(state.setupTeamIdx) || 0;
+    const tabs = document.querySelectorAll("#team-step-tabs .team-step-tab");
+    const bTeams = (SYNC && typeof SYNC.getBuzzerTeams === "function") ? SYNC.getBuzzerTeams() : {};
+    tabs.forEach(function (tab, i) {
+      const tm = state.teams[i];
+      if (!tm) return;
+      const cnt = Number(bTeams[String(i)] || 0);
+      tab.textContent = (i + 1) + ". " + tm.icon + " " + tm.name + (cnt > 0 ? " (📱" + cnt + ")" : "");
     });
+    const inputs = document.querySelectorAll("#team-inputs-row input");
+    if (inputs[curIdx] && document.activeElement !== inputs[curIdx] && state.teams[curIdx]) {
+      inputs[curIdx].value = state.teams[curIdx].name;
+    }
   }
 
   function pollGamepads() {
@@ -891,7 +980,20 @@
     document.getElementById("btn-toggle-proj-qr").addEventListener("click", function () {
       state.showQrOverlay = !state.showQrOverlay;
       saveState();
-      renderSplash();
+      renderTeams();
+    });
+
+    document.getElementById("btn-team-prev").addEventListener("click", function () {
+      state.setupTeamIdx = Math.max(0, (Number(state.setupTeamIdx) || 0) - 1);
+      state.showQrOverlay = false;
+      saveState();
+      renderTeams();
+    });
+    document.getElementById("btn-team-next").addEventListener("click", function () {
+      state.setupTeamIdx = Math.min(state.teams.length - 1, (Number(state.setupTeamIdx) || 0) + 1);
+      state.showQrOverlay = false;
+      saveState();
+      renderTeams();
     });
 
     document.getElementById("btn-go-splash").addEventListener("click", function () { goToSlide("splash"); });
@@ -900,6 +1002,7 @@
       goToSlide("rules");
     });
     document.getElementById("btn-rules-start-board").addEventListener("click", function () {
+      state.showQrOverlay = false;
       playStudioSound("clapper", null, true);
       goToSlide("board");
     });

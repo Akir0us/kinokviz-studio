@@ -95,6 +95,7 @@
           qs.set("team", String(idx));
           history.replaceState(null, "", location.pathname + "?" + qs.toString());
         }
+        connectEvents();
         render();
       }
 
@@ -203,16 +204,22 @@
         .then(function (d) { if (d && d.state) { curState = d.state; render(); } })
         .catch(function () {});
 
-      const es = new EventSource("/api/events?role=buzzer&sender=" + clientId);
-      es.onmessage = function (ev) {
-        try {
-          const msg = JSON.parse(ev.data);
-          if (msg && msg.state) {
-            curState = msg.state;
-            render();
-          }
-        } catch (_) {}
-      };
+      let es = null;
+      function connectEvents() {
+        if (es) try { es.close(); } catch (_) {}
+        const tParam = (myTeamIdx !== null && !Number.isNaN(myTeamIdx)) ? ("&team=" + myTeamIdx) : "";
+        es = new EventSource("/api/events?role=buzzer&sender=" + clientId + tParam);
+        es.onmessage = function (ev) {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.state) {
+              curState = msg.state;
+              render();
+            }
+          } catch (_) {}
+        };
+      }
+      connectEvents();
     })();
   </script>
 </body>

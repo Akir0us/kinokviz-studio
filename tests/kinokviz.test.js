@@ -789,6 +789,11 @@ test("Живые звуки Jaglizeum (MP3), кастом-подборка те�
   const svg = qrApi.renderSvg("http://192.168.1.42:8765/buzzer.html", 180);
   assert.ok(svg.startsWith("<svg") && svg.includes("<path"), "QR SVG должен строиться оффлайн");
 
+  const pHtml = fs.readFileSync(path.join(KINOKVIZ_ROOT, "projector.html"), "utf8");
+  assert.ok(pHtml.includes('id="slide-teams"') && pHtml.includes('id="proj-solo-qr-svg"'), "В projector.html должен быть слайд 3 с большим QR команды");
+  const st0 = ENG.createInitialState(DATA, { packId: "6+", teamCount: 4 });
+  assert.equal(st0.setupTeamIdx, 0);
+
   const st = ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
   ENG.setCustomTopics(st, DATA, [{ packId: "6+", catIdx: 0 }, { packId: "12+", catIdx: 4 }]);
   const cPack = ENG.getActivePack(st, DATA);

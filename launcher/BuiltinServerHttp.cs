@@ -9,6 +9,21 @@ namespace KinokvizLauncher
 {
     internal sealed partial class BuiltinServer
     {
+        private Dictionary<string, int> GetBuzzerTeams()
+        {
+            Dictionary<string, int> map = new Dictionary<string, int>();
+            lock (_lock)
+            {
+                for (int i = 0; i < _sseClients.Count; i++)
+                {
+                    SseClient sc = _sseClients[i];
+                    if (sc.Role == "buzzer" && !string.IsNullOrEmpty(sc.Team))
+                        map[sc.Team] = (map.ContainsKey(sc.Team) ? map[sc.Team] : 0) + 1;
+                }
+            }
+            return map;
+        }
+
         private void GetClientCounts(out int projectorCount, out int operatorCount, out int totalClients)
         {
             projectorCount = 0; operatorCount = 0;
@@ -41,6 +56,7 @@ namespace KinokvizLauncher
             if (stateObj != null) msg["state"] = stateObj;
             if (eventObj != null) msg["event"] = eventObj;
             msg["projectorCount"] = projCount;
+            msg["buzzerTeams"] = GetBuzzerTeams();
             byte[] frame = Encoding.UTF8.GetBytes("data: " + JsonUtil.Serialize(msg) + "\n\n");
             for (int i = 0; i < snap.Count; i++)
             {
@@ -54,6 +70,7 @@ namespace KinokvizLauncher
         {
             string role = req.Query.ContainsKey("role") ? req.Query["role"] : "client";
             string sender = req.Query.ContainsKey("sender") ? req.Query["sender"] : "";
+            string team = req.Query.ContainsKey("team") ? req.Query["team"] : "";
             client.ReceiveTimeout = 0;
             client.SendTimeout = 5000;
             client.NoDelay = true;
@@ -62,7 +79,7 @@ namespace KinokvizLauncher
             byte[] hdrBytes = Encoding.ASCII.GetBytes(hdr);
             stream.Write(hdrBytes, 0, hdrBytes.Length);
 
-            SseClient sc = new SseClient { Client = client, Stream = stream, Role = role, Sender = sender };
+            SseClient sc = new SseClient { Client = client, Stream = stream, Role = role, Sender = sender, Team = team };
             int seqSnap, projCount, opCount, totCount;
             Dictionary<string, object> stSnap;
             lock (_lock) { _sseClients.Add(sc); seqSnap = _seq; stSnap = _gameState; }
@@ -70,11 +87,11 @@ namespace KinokvizLauncher
 
             Dictionary<string, object> initPkt = new Dictionary<string, object>
             {
-                { "seq", seqSnap }, { "sender", "server" }, { "state", stSnap }, { "projectorCount", projCount }
+                { "seq", seqSnap }, { "sender", "server" }, { "state", stSnap }, { "projectorCount", projCount }, { "buzzerTeams", GetBuzzerTeams() }
             };
             byte[] initBytes = Encoding.UTF8.GetBytes("data: " + JsonUtil.Serialize(initPkt) + "\n\n");
             lock (sc) { stream.Write(initBytes, 0, initBytes.Length); stream.Flush(); }
-            if (role == "projector") Broadcast("server", null, null);
+            if (role == "projector" || role == "buzzer") Broadcast("server", null, null);
 
             byte[] pingBytes = Encoding.ASCII.GetBytes(": ping\n\n");
             int ticks = 0;
@@ -97,7 +114,7 @@ namespace KinokvizLauncher
             {
                 lock (_lock) { _sseClients.Remove(sc); }
                 try { client.Close(); } catch { }
-                if (_running && role == "projector") Broadcast("server", null, null);
+                if (_running && (role == "projector" || role == "buzzer")) Broadcast("server", null, null);
             }
         }
 

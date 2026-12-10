@@ -117,8 +117,13 @@ class KinokvizAppContext:
         with self.lock:
             proj = sum(1 for c in self.clients if c.get("role") == "projector")
             oper = sum(1 for c in self.clients if c.get("role") == "operator")
+            bteams: dict[str, int] = {}
+            for c in self.clients:
+                if c.get("role") == "buzzer" and c.get("team", "") != "":
+                    tk = str(c["team"])
+                    bteams[tk] = bteams.get(tk, 0) + 1
             total = len(self.clients)
-        return {"projectorCount": proj, "operatorCount": oper, "totalClients": total}
+        return {"projectorCount": proj, "operatorCount": oper, "buzzerTeams": bteams, "totalClients": total}
 
     def set_state(self, next_state: dict) -> None:
         with self.lock:
@@ -136,8 +141,8 @@ class KinokvizAppContext:
         self._write_json(self.settings_file, snapshot)
         return snapshot
 
-    def add_client(self, role: str, sender: str) -> dict:
-        c = {"role": role, "sender": sender, "queue": queue.Queue(maxsize=64)}
+    def add_client(self, role: str, sender: str, team: str = "") -> dict:
+        c = {"role": role, "sender": sender, "team": team, "queue": queue.Queue(maxsize=64)}
         with self.lock:
             self.clients.append(c)
         return c
@@ -152,7 +157,12 @@ class KinokvizAppContext:
             self.seq += 1
             cur_seq = self.seq
             proj = sum(1 for c in self.clients if c.get("role") == "projector")
-            payload = {"seq": cur_seq, "sender": sender or "server", "projectorCount": proj}
+            bteams: dict[str, int] = {}
+            for c in self.clients:
+                if c.get("role") == "buzzer" and c.get("team", "") != "":
+                    tk = str(c["team"])
+                    bteams[tk] = bteams.get(tk, 0) + 1
+            payload = {"seq": cur_seq, "sender": sender or "server", "projectorCount": proj, "buzzerTeams": bteams}
             if state is not None:
                 payload["state"] = state
             if event is not None:
@@ -297,24 +307,27 @@ def make_handler(ctx: KinokvizAppContext):
             if pathname == "/api/events":
                 role = (qs.get("role") or ["client"])[0]
                 sender = (qs.get("sender") or [""])[0]
-                client = ctx.add_client(role, sender)
+                team = (qs.get("team") or [""])[0]
+                client = ctx.add_client(role, sender, team)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream; charset=utf-8")
                 self.send_header("Cache-Control", "no-cache, no-transform")
                 self.send_header("Connection", "keep-alive")
                 self.end_headers()
 
+                c_snap = ctx.counts()
                 with ctx.lock:
                     init_payload = {
                         "seq": ctx.seq,
                         "sender": "server",
                         "state": ctx.state,
-                        "projectorCount": sum(1 for x in ctx.clients if x.get("role") == "projector"),
+                        "projectorCount": c_snap["projectorCount"],
+                        "buzzerTeams": c_snap["buzzerTeams"],
                     }
                 try:
                     self.wfile.write(f"data: {json.dumps(init_payload, ensure_ascii=False)}\n\n".encode("utf-8"))
                     self.wfile.flush()
-                    if role == "projector":
+                    if role in ("projector", "buzzer"):
                         ctx.broadcast(sender="server")
                     while True:
                         try:
@@ -328,7 +341,7 @@ def make_handler(ctx: KinokvizAppContext):
                     pass
                 finally:
                     ctx.remove_client(client)
-                    if role == "projector":
+                    if role in ("projector", "buzzer"):
                         ctx.broadcast(sender="server")
                 return
 

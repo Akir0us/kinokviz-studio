@@ -28,8 +28,9 @@
     <nav class="slide-nav" aria-label="Слайды">
       <button class="nav-pill active" data-goto="splash">1. Заставка</button>
       <button class="nav-pill" data-goto="rules">2. Правила</button>
-      <button class="nav-pill" data-goto="luck">3. Удачи!</button>
-      <button class="nav-pill" data-goto="board">4. Сетка</button>
+      <button class="nav-pill" data-goto="teams">3. Команды</button>
+      <button class="nav-pill" data-goto="luck">4. Старт!</button>
+      <button class="nav-pill" data-goto="board">5. Табло</button>
       <button class="nav-pill nav-pill-accent" data-goto="warmup" id="nav-warmup-btn">⚡ Пауза</button>
       <button class="nav-pill" data-goto="finale">🌟 Финал</button>
       <button class="nav-pill" data-goto="podium">🏆 Итоги</button>
@@ -98,42 +99,6 @@
           </div>
         </div>
 
-        <!-- Команды и режим штрафов -->
-        <div class="setup-card setup-card-wide">
-          <div class="teams-setup-header">
-            <h2 class="setup-heading">3. Команды или участники (от 2 до 8)</h2>
-            <div class="team-count-bar" id="team-count-bar"></div>
-            <label class="penalty-select-wrap">
-              <span>Формат:</span>
-              <select id="signal-mode-select">
-                <option value="hand">🙋 Без кнопок (рука / по очереди)</option>
-                <option value="buzzers">🔴 С кнопками (кто быстрее)</option>
-              </select>
-            </label>
-            <label class="penalty-select-wrap">
-              <span>При ошибке:</span>
-              <select id="penalty-mode-select">
-                <option value="none">Без штрафа — просто переход хода (лучше для детей)</option>
-                <option value="half">Штраф −50% цены и переход хода</option>
-                <option value="full">Штраф −100% цены (классический свояк)</option>
-              </select>
-            </label>
-          </div>
-          <div class="team-inputs-row" id="team-inputs-row"></div>
-          <div class="team-qr-section" id="team-qr-section">
-            <div class="team-qr-head">
-              <span>📱 QR-кнопки на телефоны для каждой команды (2–8 шт., без проводов):</span>
-              <div class="team-qr-controls">
-                <label class="penalty-select-wrap">
-                  <span>Модем / Сеть:</span>
-                  <select id="splash-lan-select"></select>
-                </label>
-                <button class="secondary-cta" id="btn-toggle-proj-qr" type="button" style="padding:5px 12px; font-size:0.78rem;">📺 Показать QR на Проекторе</button>
-              </div>
-            </div>
-            <div class="team-qr-grid" id="splash-team-qr-grid"></div>
-          </div>
-        </div>
       </div>
       </div>
 
@@ -142,21 +107,44 @@
           <img id="splash-poster-preview-img" src="assets/poster_calm_kids.jpg" alt="Превью заставки" />
           <span id="splash-poster-preview-label">🖼️ Заставка на весь экран</span>
         </button>
-        <a class="secondary-cta" href="ПРОГРАММА_И_КНОПКИ.html" target="_blank" rel="noopener">📋 Программа и гид по кнопкам</a>
-        <button class="primary-cta pulse-cta" id="btn-splash-next">🎬 СТАРТ! (Команды и правила) ➔</button>
+        <a class="secondary-cta" href="ПРОГРАММА_И_КНОПКИ.html" target="_blank" rel="noopener">📋 Программа и гид</a>
+        <button class="primary-cta pulse-cta" id="btn-splash-next">Далее: Правила игры ➔</button>
       </div>
     </section>
-    <!-- СЛАЙД 2: КОРОТКИЕ ПОНЯТНЫЕ ПРАВИЛА -->
+    <!-- СЛАЙД 2: ИНФОРМАЦИЯ И ПРАВИЛА -->
     <section class="slide" id="slide-rules">
       <div class="slide-body-scroll">
         <div class="slide-header">
-          <span class="slide-badge">СЛАЙД 2 • КОМАНДЫ И ПРАВИЛА</span>
+          <span class="slide-badge">ШАГ 2 • ПРАВИЛА И НАСТРОЙКИ</span>
           <h2 class="slide-title">ПРАВИЛА НАШЕЙ КИНОИГРЫ</h2>
-          <p class="slide-lead">Друзья! Встречаем команды и готовимся к съёмке!</p>
+          <p class="slide-lead">Выберите число команд и формат ответа, затем переходите к выдаче QR-кнопок!</p>
         </div>
 
-        <div class="teams-stage-strip">
-          <div class="teams-stage-label">🎬 КОМАНДЫ В ИГРЕ:</div>
+        <div class="setup-card" style="max-width:1360px; margin:8px auto 12px; width:100%;">
+          <div class="teams-setup-header" style="margin-bottom:0;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="color:var(--accent); font-size:0.9rem;">Команд в игре:</strong>
+              <div class="team-count-bar" id="team-count-bar"></div>
+            </div>
+            <label class="penalty-select-wrap">
+              <span>Формат:</span>
+              <select id="signal-mode-select">
+                <option value="hand">🙋 Без кнопок (рука / по очереди)</option>
+                <option value="buzzers">🔴 С кнопками (QR-телефоны / USB)</option>
+              </select>
+            </label>
+            <label class="penalty-select-wrap">
+              <span>При ошибке:</span>
+              <select id="penalty-mode-select">
+                <option value="none">Без штрафа — переход хода</option>
+                <option value="half">Штраф −50% цены и переход</option>
+                <option value="full">Штраф −100% цены</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="teams-stage-strip hidden" aria-hidden="true">
           <div class="rules-teams-showcase" id="rules-teams-showcase"></div>
         </div>
 
@@ -190,9 +178,56 @@
       </div>
 
       <div class="slide-footer">
-        <button class="secondary-cta" data-goto="splash">⬅ Назад к настройкам</button>
-        <button class="secondary-cta" id="btn-rules-next" data-goto="luck">🎬 Через хлопушку «Мотор!»</button>
-        <button class="primary-cta pulse-cta" id="btn-rules-start-board">🎬 НАЧАТЬ ИГРУ — ОТКРЫТЬ ТАБЛО! ➔</button>
+        <button class="secondary-cta" data-goto="splash">⬅ Назад к заставке</button>
+        <button class="primary-cta pulse-cta" id="btn-rules-next-teams" data-goto="teams">📱 Далее: Команды и QR-кнопки ➔</button>
+      </div>
+    </section>
+
+    <!-- СЛАЙД 3: КОМАНДЫ И ПООЧЕРЕДНЫЙ QR НА ЭКРАН 2 -->
+    <section class="slide" id="slide-teams">
+      <div class="slide-body-scroll">
+        <div class="slide-header">
+          <span class="slide-badge" id="team-step-badge">ШАГ 3 • ЗНАКОМСТВО И ПОДКЛЮЧЕНИЕ КОМАНДЫ 1</span>
+          <h2 class="slide-title">ВПИШИТЕ КОМАНДУ — НА ПРОЕКТОРЕ ЕЁ QR!</h2>
+        </div>
+
+        <div class="setup-card" style="max-width:1180px; margin:10px auto; width:100%;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div class="team-step-tabs" id="team-step-tabs" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label class="penalty-select-wrap">
+                <span>Модем:</span>
+                <select id="splash-lan-select"></select>
+              </label>
+              <button class="secondary-cta" id="btn-toggle-proj-qr" type="button" style="padding:5px 12px; font-size:0.78rem;">📺 Все QR разом</button>
+            </div>
+          </div>
+
+          <div class="team-solo-editor">
+            <div class="team-solo-left">
+              <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:4px;">Как называется эта команда? (Сразу обновится на большом экране):</div>
+              <div class="team-solo-input-wrap">
+                <span id="team-single-icon" style="font-size:1.8rem;">🎥</span>
+                <input id="team-single-name-input" type="text" maxlength="26" placeholder="Введите название команды..." />
+              </div>
+              <div id="team-phone-status" class="team-phone-status">⏳ Ожидаем сканирования QR с телефона команды...</div>
+              <div class="team-inputs-row" id="team-inputs-row" style="margin-top:12px;"></div>
+            </div>
+            <div class="team-solo-qr-card">
+              <div style="font-weight:800; color:var(--accent); font-size:0.86rem; margin-bottom:6px;">QR-кнопка этой команды</div>
+              <div id="team-single-qr-svg" class="team-qr-svg"></div>
+              <a id="team-single-qr-link" class="team-qr-link" href="#" target="_blank" rel="noopener">Открыть в браузере (тест)</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <button class="secondary-cta" data-goto="rules">⬅ Назад к правилам</button>
+        <button class="secondary-cta" id="btn-team-prev" type="button">⬅ Предыдущая</button>
+        <button class="primary-cta" id="btn-team-next" type="button">Следующая команда ➔</button>
+        <button class="secondary-cta" id="btn-rules-next" data-goto="luck">🎬 Хлопушка «Мотор!»</button>
+        <button class="primary-cta pulse-cta" id="btn-rules-start-board">🚀 НАЧАТЬ ИГРУ (ТАБЛО) ➔</button>
       </div>
     </section>
 
@@ -563,14 +598,14 @@
 
   <div class="filmstrip-rail filmstrip-bottom" aria-hidden="true"></div>
 
-  <script src="js/questions.js?v=236"></script>
-  <script src="js/questions_adult.js?v=236"></script>
-  <script src="js/audio.js?v=236"></script>
-  <script src="js/vfx.js?v=236"></script>
-  <script src="js/sync.js?v=236"></script>
-  <script src="js/engine.js?v=236"></script>
-  <script src="js/media.js?v=236"></script>
-  <script src="js/qr.js?v=236"></script>
-  <script src="js/app.js?v=236"></script>
+  <script src="js/questions.js?v=237"></script>
+  <script src="js/questions_adult.js?v=237"></script>
+  <script src="js/audio.js?v=237"></script>
+  <script src="js/vfx.js?v=237"></script>
+  <script src="js/sync.js?v=237"></script>
+  <script src="js/engine.js?v=237"></script>
+  <script src="js/media.js?v=237"></script>
+  <script src="js/qr.js?v=237"></script>
+  <script src="js/app.js?v=237"></script>
 </body>
 </html>
