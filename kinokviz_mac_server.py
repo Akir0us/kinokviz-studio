@@ -92,23 +92,56 @@ class KinokvizAppContext:
     def get_lan_ips(self) -> list[str]:
         ips = []
         pref = self.settings.get("preferredBuzzerIp", "")
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.settimeout(0.2)
-            s.connect(("8.8.8.8", 80))
-            ip = s.getsockname()[0]
-            s.close()
-            if ip and not ip.startswith("127.") and not ip.startswith("192.168.56."):
-                ips.append(ip)
-        except Exception:
-            pass
+
+        def add_ip(candidate: str) -> None:
+            c = str(candidate or "").strip()
+            if not c or not re.match(r"^\d{1,3}(\.\d{1,3}){3}$", c):
+                return
+            if c.startswith("127.") or c.startswith("169.254.") or c.startswith("192.168.56.") or c.startswith("172.19."):
+                return
+            if c not in ips:
+                ips.append(c)
+
+        # 1. UDP routing check (works when gateway exists, even offline)
+        for target in ("192.168.1.1", "192.168.0.1", "192.168.31.1", "172.20.10.1", "10.0.0.1", "8.8.8.8"):
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                s.settimeout(0.1)
+                s.connect((target, 80))
+                add_ip(s.getsockname()[0])
+                s.close()
+            except Exception:
+                pass
+
+        # 2. macOS offline Wi-Fi / Ethernet / Personal Hotspot (bridge100) interfaces
+        if sys.platform == "darwin":
+            for iface in ("en0", "en1", "en2", "en3", "bridge100"):
+                try:
+                    out = subprocess.check_output(["ipconfig", "getifaddr", iface], stderr=subprocess.DEVNULL, text=True, timeout=0.6)
+                    add_ip(out)
+                except Exception:
+                    pass
+            try:
+                out = subprocess.check_output(["ifconfig"], stderr=subprocess.DEVNULL, text=True, timeout=0.8)
+                for m in re.finditer(r"\binet\s+(\d+\.\d+\.\d+\.\d+)\b", out):
+                    add_ip(m.group(1))
+            except Exception:
+                pass
+        elif os.name == "posix":
+            try:
+                out = subprocess.check_output(["hostname", "-I"], stderr=subprocess.DEVNULL, text=True, timeout=0.6)
+                for token in out.split():
+                    add_ip(token)
+            except Exception:
+                pass
+
+        # 3. Hostname lookup fallback
         try:
             for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-                addr = info[4][0]
-                if addr and not addr.startswith("127.") and not addr.startswith("169.254.") and not addr.startswith("192.168.56.") and addr not in ips:
-                    ips.append(addr)
+                add_ip(info[4][0])
         except Exception:
             pass
+
         if pref and pref in ips:
             ips = [pref] + [x for x in ips if x != pref]
         return ips
@@ -512,7 +545,7 @@ def probe_running(port: int) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description="KINOKVIZ Studio cross-platform Python server")
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent), help="Root directory of KINOKVIZ")
-    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--port", type=int, default=8790)
     ap.add_argument("--no-launch", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
