@@ -152,8 +152,9 @@ function createKinokvizServer(options) {
 
   function isVirtualAdapter(name, ip) {
     const low = String(name || "").toLowerCase();
-    if (/virtualbox|vbox|vmware|wintun|wireguard|hyper-v|vethernet|docker|wsl|loopback|\btun\b|\btap\b/.test(low)) return true;
-    if (String(ip || "").startsWith("192.168.56.")) return true;
+    if (/virtualbox|vbox|vmware|wintun|wireguard|hyper-v|vethernet|docker|wsl|loopback|vmvapp|sing-box|nekoray|clash|xray|v2ray|tun2socks|tailscale|zerotier|hamachi|openvpn|\btun\b|\btap\b/.test(low)) return true;
+    const s = String(ip || "");
+    if (s.startsWith("192.168.56.") || s.startsWith("172.19.")) return true;
     return false;
   }
 
@@ -209,9 +210,27 @@ function createKinokvizServer(options) {
           ok: true,
           app: "KINOKVIZ Studio",
           version: doc.readLocalVersion(rootDir),
+          rootDir,
+          lanApi: true,
+          features: ["network", "buzz", "lan"],
           pid: process.pid,
           projectorCount: counts.projectorCount
         });
+      }
+
+      if (pathname === "/api/shutdown" && req.method === "POST") {
+        const ra = String(req.socket && req.socket.remoteAddress || "");
+        if (ra !== "127.0.0.1" && ra !== "::1" && ra !== "::ffff:127.0.0.1") {
+          return sendJson(res, 403, { ok: false, error: "Forbidden" });
+        }
+        sendJson(res, 200, { ok: true, shuttingDown: true });
+        setTimeout(() => {
+          for (const c of clients) { try { c.res.end(); } catch (_) {} }
+          clients.clear();
+          try { server.close(); } catch (_) {}
+          process.exit(0);
+        }, 60);
+        return;
       }
 
       if (pathname === "/api/events" && req.method === "GET") {
@@ -417,7 +436,8 @@ function probeExistingServer(port) {
       res.on("end", () => {
         try {
           const j = JSON.parse(raw);
-          resolve(Boolean(j && j.ok && j.app === "KINOKVIZ Studio"));
+          const sameDir = j && j.rootDir && path.resolve(j.rootDir) === path.resolve(__dirname);
+          resolve(Boolean(j && j.ok && j.app === "KINOKVIZ Studio" && j.lanApi && sameDir));
         } catch (_) { resolve(false); }
       });
     });

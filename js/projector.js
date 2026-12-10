@@ -11,6 +11,47 @@
   let lastRevealed = false;
   let lastSlide = "splash";
   let idleTimer = null;
+  let resolvedLanUrl = "";
+  let fetchingLan = false;
+
+  function isLoopbackUrl(u) {
+    return /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(String(u || "").trim());
+  }
+
+  function hasMatchingPort(u) {
+    try {
+      const parsed = new URL(u);
+      const curPort = location.port || (location.protocol === "https:" ? "443" : "80");
+      const tgtPort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+      return curPort === tgtPort;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getSafeQrBaseUrl() {
+    if (state.qrBaseUrl && !isLoopbackUrl(state.qrBaseUrl) && hasMatchingPort(state.qrBaseUrl)) {
+      return state.qrBaseUrl;
+    }
+    if (resolvedLanUrl && !isLoopbackUrl(resolvedLanUrl) && hasMatchingPort(resolvedLanUrl)) {
+      return resolvedLanUrl;
+    }
+    if (!fetchingLan && typeof fetch === "function" && /^https?:$/i.test(location.protocol)) {
+      fetchingLan = true;
+      fetch("/api/network", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (net) {
+          fetchingLan = false;
+          const adapters = net && Array.isArray(net.adapters) ? net.adapters.filter(function (a) { return a && a.url && !isLoopbackUrl(a.url); }) : [];
+          if (adapters.length) {
+            resolvedLanUrl = adapters[0].url;
+            renderProjector();
+          }
+        })
+        .catch(function () { fetchingLan = false; });
+    }
+    return "";
+  }
 
   function canPlayAudio() {
     if (!state.soundEnabled) return false;
@@ -65,23 +106,29 @@
       const showQr = Boolean(state.showQrOverlay);
       qrOverlay.classList.toggle("hidden", !showQr);
       if (showQr) {
-        const baseUrl = state.qrBaseUrl || (location.origin + "/buzzer.html");
+        const baseUrl = getSafeQrBaseUrl();
         const qSub = document.getElementById("proj-qr-sub");
-        if (qSub) qSub.textContent = "Подключитесь к Wi-Fi модема и сканируйте QR своей команды • " + baseUrl.replace(/^https?:\/\//, "");
+        if (qSub) {
+          qSub.textContent = baseUrl
+            ? ("Подключитесь к Wi-Fi модема и сканируйте QR своей команды • " + baseUrl.replace(/^https?:\/\//, ""))
+            : "⚠️ Не найдена Wi-Fi / LAN сеть (или перезапустите сервер КИНОКВИЗ.exe)";
+        }
         const qGrid = document.getElementById("proj-qr-grid");
         if (qGrid) {
           qGrid.innerHTML = "";
-          state.teams.forEach(function (t, idx) {
-            const url = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "team=" + idx;
-            const card = document.createElement("div");
-            card.className = "proj-qr-card";
-            card.style.setProperty("--team-col", t.color);
-            const qrSvg = window.KinokvizQR ? window.KinokvizQR.renderSvg(url, 170) : "";
-            card.innerHTML =
-              '<div class="proj-qr-title">' + escapeHtml(t.icon + " " + t.name) + "</div>" +
-              '<div class="team-qr-svg">' + qrSvg + "</div>";
-            qGrid.appendChild(card);
-          });
+          if (baseUrl) {
+            state.teams.forEach(function (t, idx) {
+              const url = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "team=" + idx;
+              const card = document.createElement("div");
+              card.className = "proj-qr-card";
+              card.style.setProperty("--team-col", t.color);
+              const qrSvg = window.KinokvizQR ? window.KinokvizQR.renderSvg(url, 170) : "";
+              card.innerHTML =
+                '<div class="proj-qr-title">' + escapeHtml(t.icon + " " + t.name) + "</div>" +
+                '<div class="team-qr-svg">' + qrSvg + "</div>";
+              qGrid.appendChild(card);
+            });
+          }
         }
       }
     }
@@ -149,10 +196,14 @@
         nameEl.style.color = curTeam.color || "#fbbf24";
       }
       const qrEl = document.getElementById("proj-solo-qr-svg");
-      const baseUrl = state.qrBaseUrl || (location.origin + "/buzzer.html");
-      const teamUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "team=" + tIdx;
-      if (qrEl && window.KinokvizQR && /^https?:\/\//i.test(teamUrl)) {
-        qrEl.innerHTML = window.KinokvizQR.renderSvg(teamUrl, 300);
+      const baseUrl = getSafeQrBaseUrl();
+      if (qrEl) {
+        if (baseUrl && window.KinokvizQR) {
+          const teamUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "team=" + tIdx;
+          qrEl.innerHTML = window.KinokvizQR.renderSvg(teamUrl, 300);
+        } else {
+          qrEl.innerHTML = '<div style="width:280px;padding:18px;color:#fca5a5;font-size:1rem;font-weight:700;text-align:center;">⚠️ Определяем Wi-Fi адрес для телефона… Если сеть не появилась, перезапустите КИНОКВИЗ.exe</div>';
+        }
       }
       const stEl = document.getElementById("proj-solo-qr-status");
       const phonesHere = Number(bTeams[String(tIdx)] || 0);

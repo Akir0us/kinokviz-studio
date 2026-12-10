@@ -820,9 +820,17 @@ test("Живые звуки Jaglizeum (MP3), кастом-подборка те�
     assert.ok((mp3Res.headers.get("content-type") || "").includes("audio/mpeg"));
     await mp3Res.arrayBuffer();
 
+    const health = await httpJson(baseUrl, "/api/health");
+    assert.equal(health.json.lanApi, true, "/api/health должен сигнализировать lanApi: true");
+    assert.equal(path.resolve(health.json.rootDir), path.resolve(KINOKVIZ_ROOT), "/api/health должен отдавать rootDir");
+
     const net = await httpJson(baseUrl, "/api/network");
     assert.equal(net.json.ok, true);
     assert.ok(Array.isArray(net.json.ips));
+    for (const ip of net.json.ips) {
+      assert.equal(ip.startsWith("127."), false, "LAN API не должен отдавать 127.0.0.1");
+      assert.equal(ip.startsWith("172.19."), false, "LAN API не должен отдавать VPN 172.19.* при наличии реальной сети");
+    }
     if (net.json.ips.length > 0) {
       const targetIp = net.json.ips[net.json.ips.length - 1];
       const saveNet = await httpJson(baseUrl, "/api/settings", "POST", { preferredBuzzerIp: targetIp });
@@ -830,6 +838,9 @@ test("Живые звуки Jaglizeum (MP3), кастом-подборка те�
       const net2 = await httpJson(baseUrl, "/api/network");
       assert.equal(net2.json.ips[0], targetIp, "Сохранённый IP модема должен идти первым в списке");
     }
+
+    const pJs = fs.readFileSync(path.join(KINOKVIZ_ROOT, "js", "projector.js"), "utf8");
+    assert.equal(pJs.includes('location.origin + "/buzzer.html"'), false, "projector.js не должен подставлять location.origin (127.0.0.1) в QR для телефона");
 
     const bSt = ENG.createInitialState(DATA, { packId: "12+", teamCount: 3 });
     ENG.openQuestion(bSt, DATA, 0, 0);

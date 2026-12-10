@@ -57,7 +57,9 @@ namespace KinokvizLauncher
                 SendJson(stream, 200, new Dictionary<string, object>
                 {
                     { "ok", true }, { "app", "KINOKVIZ Studio" }, { "engine", "csharp-builtin" },
-                    { "version", DoctorUpdater.ReadLocalVersion(_installDir) }, { "pid", Process.GetCurrentProcess().Id },
+                    { "version", DoctorUpdater.ReadLocalVersion(_installDir) },
+                    { "rootDir", _installDir }, { "lanApi", true },
+                    { "pid", Process.GetCurrentProcess().Id },
                     { "projectorCount", projCount }
                 });
                 return;
@@ -108,14 +110,14 @@ namespace KinokvizLauncher
                         if (ni.OperationalStatus != OperationalStatus.Up) continue;
                         if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                         string nLow = (ni.Name + " " + ni.Description).ToLowerInvariant();
-                        bool isVirt = nLow.Contains("virtualbox") || nLow.Contains("vmware") || nLow.Contains("wintun") || nLow.Contains("wireguard") || nLow.Contains("hyper-v") || nLow.Contains("vethernet");
+                        bool isVirt = nLow.Contains("virtualbox") || nLow.Contains("vmware") || nLow.Contains("wintun") || nLow.Contains("wireguard") || nLow.Contains("hyper-v") || nLow.Contains("vethernet") || nLow.Contains("vmvapp") || nLow.Contains("sing-box") || nLow.Contains("clash") || nLow.Contains("xray") || nLow.Contains("openvpn") || nLow.Contains("tailscale") || nLow.Contains("zerotier");
                         foreach (UnicastIPAddressInformation ua in ni.GetIPProperties().UnicastAddresses)
                         {
                             if (ua.Address.AddressFamily == AddressFamily.InterNetwork)
                             {
                                 string sIp = ua.Address.ToString();
                                 if (sIp.StartsWith("127.") || sIp.StartsWith("169.254.")) continue;
-                                if (sIp.StartsWith("192.168.56.")) isVirt = true;
+                                if (sIp.StartsWith("192.168.56.") || sIp.StartsWith("172.19.")) isVirt = true;
                                 if (!isVirt) hasReal = true;
                                 int sc = isVirt ? -100 : 10;
                                 if (sIp == prefIp) sc += 500;

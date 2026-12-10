@@ -66,7 +66,7 @@ namespace KinokvizLauncher
                 return 0;
             }
 
-            int activePort = FindActiveServerPort(basePort, basePort + 5);
+            int activePort = FindActiveServerPort(basePort, basePort + 5, installDir);
             if (activePort > 0)
             {
                 if (!noBrowser) PostLaunchScreens(activePort, mode);
@@ -105,7 +105,7 @@ namespace KinokvizLauncher
                 for (int i = 0; i < attempts; i++)
                 {
                     Thread.Sleep(250);
-                    if (FindActiveServerPort(basePort, basePort + 15) > 0) return true;
+                    if (FindActiveServerPort(basePort, basePort + 15, workDir) > 0) return true;
                 }
             }
             catch { }
@@ -147,8 +147,9 @@ namespace KinokvizLauncher
             catch { return false; }
         }
 
-        private static int FindActiveServerPort(int fromPort, int toPort)
+        private static int FindActiveServerPort(int fromPort, int toPort, string expectedDir)
         {
+            string normExpected = (expectedDir ?? "").TrimEnd('\\', '/');
             for (int p = fromPort; p <= toPort; p++)
             {
                 if (!IsTcpPortOpen(p, 55)) continue;
@@ -156,12 +157,26 @@ namespace KinokvizLauncher
                 {
                     HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + p + "/api/health");
                     req.Method = "GET"; req.Timeout = 450; req.ReadWriteTimeout = 450;
+                    string body = "";
                     using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
-                        string body = sr.ReadToEnd();
-                        if (body != null && body.IndexOf("KINOKVIZ Studio", StringComparison.OrdinalIgnoreCase) >= 0) return p;
+                        body = sr.ReadToEnd() ?? "";
                     }
+                    if (body.IndexOf("KINOKVIZ Studio", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    Dictionary<string, object> h = JsonUtil.ParseDict(body);
+                    bool hasLan = h != null && h.ContainsKey("lanApi") && Convert.ToBoolean(h["lanApi"]);
+                    string srvRoot = h != null ? JsonUtil.GetStr(h, "rootDir", "").TrimEnd('\\', '/') : "";
+                    bool sameDir = string.IsNullOrEmpty(normExpected) || (!string.IsNullOrEmpty(srvRoot) && string.Equals(srvRoot, normExpected, StringComparison.OrdinalIgnoreCase));
+                    if (hasLan && sameDir) return p;
+                    try
+                    {
+                        HttpWebRequest sReq = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + p + "/api/shutdown");
+                        sReq.Method = "POST"; sReq.ContentLength = 0; sReq.Timeout = 600;
+                        using (WebResponse sResp = sReq.GetResponse()) { }
+                        Thread.Sleep(200);
+                    }
+                    catch { }
                 }
                 catch { }
             }

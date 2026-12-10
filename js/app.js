@@ -690,28 +690,49 @@
     });
   }
 
+  function isLoopbackUrl(u) {
+    return /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(String(u || "").trim());
+  }
+
+  function hasMatchingPort(u) {
+    try {
+      const parsed = new URL(u);
+      const curPort = location.port || (location.protocol === "https:" ? "443" : "80");
+      const tgtPort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+      return curPort === tgtPort;
+    } catch (_) {
+      return false;
+    }
+  }
+
   let cachedAdapters = null;
   function loadNetworkAdapters(cb) {
     if (typeof fetch !== "function" || !/^https?:$/i.test(location.protocol)) {
-      const fb = "http://127.0.0.1:8765/buzzer.html";
-      return cb([{ name: "Локальный ПК", ip: "127.0.0.1", url: fb }], fb);
+      return cb([], "");
     }
     if (cachedAdapters && cachedAdapters.length) {
-      const active = state.qrBaseUrl || cachedAdapters[0].url;
+      const validSaved = state.qrBaseUrl && !isLoopbackUrl(state.qrBaseUrl) && hasMatchingPort(state.qrBaseUrl)
+        && cachedAdapters.some(function (a) { return a.url === state.qrBaseUrl; });
+      const active = validSaved ? state.qrBaseUrl : cachedAdapters[0].url;
+      if (state.qrBaseUrl !== active) {
+        state.qrBaseUrl = active;
+        saveState();
+      }
       return cb(cachedAdapters, active);
     }
     fetch("/api/network", { cache: "no-store" })
-      .then(function (r) { return r.json(); })
+      .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (net) {
-        const adapters = (net && Array.isArray(net.adapters) && net.adapters.length)
+        const rawList = (net && Array.isArray(net.adapters) && net.adapters.length)
           ? net.adapters
           : ((net && net.buzzerUrls && net.buzzerUrls.length)
             ? net.buzzerUrls.map(function (u, i) { return { name: "Сеть " + (i + 1), ip: (net.ips && net.ips[i]) || "", url: u }; })
-            : [{ name: "Текущий адрес", ip: location.hostname, url: location.origin + "/buzzer.html" }]);
-        cachedAdapters = adapters;
-        const active = (state.qrBaseUrl && adapters.some(function (a) { return a.url === state.qrBaseUrl; }))
-          ? state.qrBaseUrl
-          : adapters[0].url;
+            : []);
+        const adapters = rawList.filter(function (a) { return a && a.url && !isLoopbackUrl(a.url); });
+        if (adapters.length) cachedAdapters = adapters;
+        const validSaved = state.qrBaseUrl && !isLoopbackUrl(state.qrBaseUrl) && hasMatchingPort(state.qrBaseUrl)
+          && adapters.some(function (a) { return a.url === state.qrBaseUrl; });
+        const active = validSaved ? state.qrBaseUrl : (adapters[0] ? adapters[0].url : "");
         if (state.qrBaseUrl !== active) {
           state.qrBaseUrl = active;
           saveState();
@@ -719,8 +740,7 @@
         cb(adapters, active);
       })
       .catch(function () {
-        const fb = location.origin + "/buzzer.html";
-        cb([{ name: "Локальный адрес", ip: location.hostname, url: fb }], fb);
+        cb([], "");
       });
   }
 
@@ -854,6 +874,16 @@
     const qrLink = document.getElementById("team-single-qr-link");
     loadNetworkAdapters(function (adapters, activeUrl) {
       fillLanSelect(sel, adapters, activeUrl);
+      if (!activeUrl || isLoopbackUrl(activeUrl)) {
+        if (qrBox) {
+          qrBox.innerHTML = '<div style="padding:12px;color:#fca5a5;font-size:0.84rem;text-align:center;">⚠️ Не найдена Wi-Fi / LAN сеть для телефона (или запущен старый сервер). Закройте все окна и запустите КИНОКВИЗ.exe заново.</div>';
+        }
+        if (qrLink) {
+          qrLink.removeAttribute("href");
+          qrLink.textContent = "Нет доступной Wi-Fi сети";
+        }
+        return;
+      }
       const teamUrl = activeUrl + (activeUrl.includes("?") ? "&" : "?") + "team=" + curIdx;
       if (qrBox && window.KinokvizQR && /^https?:\/\//i.test(teamUrl)) {
         qrBox.innerHTML = window.KinokvizQR.renderSvg(teamUrl, 176);
