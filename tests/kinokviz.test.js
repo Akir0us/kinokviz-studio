@@ -814,6 +814,13 @@ test("Живые звуки Jaglizeum (MP3), кастом-подборка те�
     const net = await httpJson(baseUrl, "/api/network");
     assert.equal(net.json.ok, true);
     assert.ok(Array.isArray(net.json.ips));
+    if (net.json.ips.length > 0) {
+      const targetIp = net.json.ips[net.json.ips.length - 1];
+      const saveNet = await httpJson(baseUrl, "/api/settings", "POST", { preferredBuzzerIp: targetIp });
+      assert.equal(saveNet.json.settings.preferredBuzzerIp, targetIp);
+      const net2 = await httpJson(baseUrl, "/api/network");
+      assert.equal(net2.json.ips[0], targetIp, "Сохранённый IP модема должен идти первым в списке");
+    }
 
     const bSt = ENG.createInitialState(DATA, { packId: "12+", teamCount: 3 });
     ENG.openQuestion(bSt, DATA, 0, 0);

@@ -234,6 +234,7 @@
       inp.addEventListener("input", function () {
         ENG.renameTeam(state, idx, inp.value);
         saveState();
+        updateSplashQrTitles();
       });
       const tag = document.createElement("span");
       tag.className = "hotkey-tag";
@@ -241,6 +242,12 @@
       chip.append(iconSpan, inp, tag);
       inputsRow.appendChild(chip);
     });
+    renderSplashTeamQrs();
+    const qBtn = document.getElementById("btn-toggle-proj-qr");
+    if (qBtn) {
+      qBtn.textContent = state.showQrOverlay ? "✕ Скрыть QR с Проектора" : "📺 Показать QR на Проекторе";
+      qBtn.classList.toggle("active", Boolean(state.showQrOverlay));
+    }
 
     const curPack = activePack();
     const cBadge = document.getElementById("custom-pack-badge");
@@ -683,34 +690,113 @@
       });
     });
 
+    const qrApi = window.KinokvizQR;
     const lanSel = document.getElementById("buzzer-lan-select");
     const qrBox = document.getElementById("buzzer-qr-box");
     const urlEl = document.getElementById("buzzer-lan-url");
     function drawBuzzerQr(url) {
       if (urlEl) urlEl.textContent = url || "Откройте по http://127.0.0.1:8765 для локальной сети";
-      if (qrBox && window.KinokvizQR && url) {
-        qrBox.innerHTML = window.KinokvizQR.renderSvg(url, 168);
+      if (qrBox && qrApi && url && /^https?:\/\//i.test(url)) {
+        qrBox.innerHTML = qrApi.renderSvg(url, 168);
       }
     }
-    if (lanSel && typeof fetch === "function" && /^https?:$/i.test(location.protocol)) {
-      fetch("/api/network", { cache: "no-store" })
-        .then(function (r) { return r.json(); })
-        .then(function (net) {
-          const urls = (net && net.buzzerUrls && net.buzzerUrls.length) ? net.buzzerUrls : [location.origin + "/buzzer.html"];
-          lanSel.innerHTML = "";
-          urls.forEach(function (u) {
-            const opt = document.createElement("option");
-            opt.value = u;
-            opt.textContent = u.replace(/^https?:\/\//, "");
-            lanSel.appendChild(opt);
-          });
-          lanSel.onchange = function () { drawBuzzerQr(lanSel.value); };
-          drawBuzzerQr(urls[0]);
-        })
-        .catch(function () { drawBuzzerQr(location.origin + "/buzzer.html"); });
-    } else {
-      drawBuzzerQr("Запустите КИНОКВИЗ.exe или сервер для Wi-Fi QR");
+    loadNetworkAdapters(function (adapters, activeUrl) {
+      if (!lanSel) return;
+      fillLanSelect(lanSel, adapters, activeUrl, function (chosenAdapter) {
+        drawBuzzerQr(chosenAdapter.url);
+      });
+      drawBuzzerQr(activeUrl);
+    });
+  }
+
+  let cachedAdapters = null;
+  function loadNetworkAdapters(cb) {
+    if (typeof fetch !== "function" || !/^https?:$/i.test(location.protocol)) {
+      const fb = "http://127.0.0.1:8765/buzzer.html";
+      return cb([{ name: "Локальный ПК", ip: "127.0.0.1", url: fb }], fb);
     }
+    if (cachedAdapters && cachedAdapters.length) {
+      const active = state.qrBaseUrl || cachedAdapters[0].url;
+      return cb(cachedAdapters, active);
+    }
+    fetch("/api/network", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (net) {
+        const adapters = (net && Array.isArray(net.adapters) && net.adapters.length)
+          ? net.adapters
+          : ((net && net.buzzerUrls && net.buzzerUrls.length)
+            ? net.buzzerUrls.map(function (u, i) { return { name: "Сеть " + (i + 1), ip: (net.ips && net.ips[i]) || "", url: u }; })
+            : [{ name: "Текущий адрес", ip: location.hostname, url: location.origin + "/buzzer.html" }]);
+        cachedAdapters = adapters;
+        const active = (state.qrBaseUrl && adapters.some(function (a) { return a.url === state.qrBaseUrl; }))
+          ? state.qrBaseUrl
+          : adapters[0].url;
+        if (state.qrBaseUrl !== active) {
+          state.qrBaseUrl = active;
+          saveState();
+        }
+        cb(adapters, active);
+      })
+      .catch(function () {
+        const fb = location.origin + "/buzzer.html";
+        cb([{ name: "Локальный адрес", ip: location.hostname, url: fb }], fb);
+      });
+  }
+
+  function fillLanSelect(sel, adapters, activeUrl, onPick) {
+    if (!sel) return;
+    sel.innerHTML = "";
+    adapters.forEach(function (a) {
+      const opt = document.createElement("option");
+      opt.value = a.url;
+      opt.textContent = (a.name ? a.name + " • " : "") + (a.ip || a.url.replace(/^https?:\/\//, ""));
+      if (a.url === activeUrl) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.onchange = function () {
+      const chosen = adapters.find(function (a) { return a.url === sel.value; }) || { ip: "", url: sel.value };
+      state.qrBaseUrl = chosen.url;
+      if (chosen.ip && typeof fetch === "function" && /^https?:$/i.test(location.protocol)) {
+        fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preferredBuzzerIp: chosen.ip })
+        }).catch(function () {});
+      }
+      saveState();
+      renderSplashTeamQrs();
+      if (onPick) onPick(chosen);
+    };
+  }
+
+  function updateSplashQrTitles() {
+    document.querySelectorAll("#splash-team-qr-grid .team-qr-card").forEach(function (card, idx) {
+      const t = state.teams[idx];
+      const titleEl = card.querySelector(".team-qr-title");
+      if (t && titleEl) titleEl.textContent = t.icon + " " + t.name;
+    });
+  }
+
+  function renderSplashTeamQrs() {
+    const grid = document.getElementById("splash-team-qr-grid");
+    const sel = document.getElementById("splash-lan-select");
+    if (!grid) return;
+    loadNetworkAdapters(function (adapters, activeUrl) {
+      fillLanSelect(sel, adapters, activeUrl);
+      grid.innerHTML = "";
+      state.teams.forEach(function (t, idx) {
+        const teamUrl = activeUrl + (activeUrl.includes("?") ? "&" : "?") + "team=" + idx;
+        const card = document.createElement("div");
+        card.className = "team-qr-card";
+        card.style.setProperty("--team-col", t.color);
+        const qrHtml = (window.KinokvizQR && /^https?:\/\//i.test(teamUrl)) ? window.KinokvizQR.renderSvg(teamUrl, 108) : "";
+        card.innerHTML =
+          '<div class="team-qr-title">' + escapeHtml(t.icon + " " + t.name) + "</div>" +
+          '<div class="team-qr-svg">' + qrHtml + "</div>" +
+          '<a class="team-qr-link" href="' + escapeHtml(teamUrl) + '" target="_blank" rel="noopener">?team=' + idx + " (тест)</a>";
+        grid.appendChild(card);
+      });
+    });
   }
 
   function pollGamepads() {
@@ -802,8 +888,17 @@
   }
 
   function bindEvents() {
+    document.getElementById("btn-toggle-proj-qr").addEventListener("click", function () {
+      state.showQrOverlay = !state.showQrOverlay;
+      saveState();
+      renderSplash();
+    });
+
     document.getElementById("btn-go-splash").addEventListener("click", function () { goToSlide("splash"); });
-    document.getElementById("btn-splash-next").addEventListener("click", function () { goToSlide("rules"); });
+    document.getElementById("btn-splash-next").addEventListener("click", function () {
+      state.showQrOverlay = false;
+      goToSlide("rules");
+    });
     document.getElementById("btn-rules-start-board").addEventListener("click", function () {
       playStudioSound("clapper", null, true);
       goToSlide("board");

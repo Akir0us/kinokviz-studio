@@ -93,7 +93,8 @@ function createKinokvizServer(options) {
     branch: verMeta.branch || "main",
     subdir: defaultSubdir,
     singleMonitorLayout: "split",
-    projectorDisplay: ""
+    projectorDisplay: "",
+    preferredBuzzerIp: ""
   }, savedSettings);
   if (hadEmptyRepo) {
     settings.repo = defaultRepo;
@@ -144,18 +145,46 @@ function createKinokvizServer(options) {
     return seq;
   }
 
-  function getLanIps() {
-    const res = [];
+  function isVirtualAdapter(name, ip) {
+    const low = String(name || "").toLowerCase();
+    if (/virtualbox|vbox|vmware|wintun|wireguard|hyper-v|vethernet|docker|wsl|loopback|\btun\b|\btap\b/.test(low)) return true;
+    if (String(ip || "").startsWith("192.168.56.")) return true;
+    return false;
+  }
+
+  function getNetworkAdapters(port) {
+    const list = [];
     const ifaces = os.networkInterfaces();
+    const pref = String(settings.preferredBuzzerIp || "").trim();
     for (const name of Object.keys(ifaces)) {
       for (const info of ifaces[name] || []) {
-        if (info && info.family === "IPv4" && !info.internal) {
-          res.push(info.address);
-        }
+        if (!info || info.family !== "IPv4" || info.internal) continue;
+        const ip = info.address;
+        if (!ip || ip.startsWith("127.") || ip.startsWith("169.254.")) continue;
+        const virt = isVirtualAdapter(name, ip);
+        let score = virt ? -100 : 10;
+        if (ip === pref) score += 500;
+        if (/wi-fi|wifi|wlan|беспровод|rndis|modem|модем|hotspot|usb/i.test(name)) score += 60;
+        if (ip === "192.168.137.1") score += 40;
+        if (ip.startsWith("192.168.")) score += 20;
+        list.push({
+          name,
+          ip,
+          isVirtual: virt,
+          preferred: ip === pref,
+          url: `http://${ip}:${port}/buzzer.html`,
+          _score: score
+        });
       }
     }
-    res.sort((a, b) => (a.startsWith("192.168.") ? -1 : 1) - (b.startsWith("192.168.") ? -1 : 1));
-    return res;
+    list.sort((a, b) => b._score - a._score);
+    const hasReal = list.some((x) => !x.isVirtual);
+    const filtered = hasReal ? list.filter((x) => !x.isVirtual) : list;
+    return filtered.map(({ _score, ...rest }) => rest);
+  }
+
+  function getLanIps() {
+    return getNetworkAdapters(opts.port || 8765).map((a) => a.ip);
   }
 
   function currentBaseUrl(server) {
@@ -223,12 +252,14 @@ function createKinokvizServer(options) {
       if (pathname === "/api/network" && req.method === "GET") {
         const addr = server.address();
         const port = addr && typeof addr === "object" ? addr.port : (opts.port || 8765);
-        const ips = getLanIps();
+        const adapters = getNetworkAdapters(port);
         return sendJson(res, 200, {
           ok: true,
           port,
-          ips,
-          buzzerUrls: ips.map((ip) => `http://${ip}:${port}/buzzer.html`)
+          preferredIp: settings.preferredBuzzerIp || "",
+          ips: adapters.map((a) => a.ip),
+          adapters,
+          buzzerUrls: adapters.map((a) => a.url)
         });
       }
 
@@ -270,7 +301,7 @@ function createKinokvizServer(options) {
         if (req.method === "POST") {
           const body = await readBodyJson(req);
           const patch = {};
-          for (const k of ["repo", "branch", "subdir", "singleMonitorLayout", "projectorDisplay"]) {
+          for (const k of ["repo", "branch", "subdir", "singleMonitorLayout", "projectorDisplay", "preferredBuzzerIp"]) {
             if (body[k] !== undefined) patch[k] = String(body[k]).trim();
           }
           return sendJson(res, 200, { ok: true, settings: saveSettings(patch) });

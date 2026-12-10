@@ -67,6 +67,7 @@ class KinokvizAppContext:
             "subdir": str(saved_settings.get("subdir") if saved_settings.get("subdir") is not None else default_subdir).strip(),
             "singleMonitorLayout": str(saved_settings.get("singleMonitorLayout") or "split"),
             "projectorDisplay": str(saved_settings.get("projectorDisplay") or ""),
+            "preferredBuzzerIp": str(saved_settings.get("preferredBuzzerIp") or ""),
         }
         self.state = self._read_json(self.state_file, None)
 
@@ -90,23 +91,26 @@ class KinokvizAppContext:
 
     def get_lan_ips(self) -> list[str]:
         ips = []
+        pref = self.settings.get("preferredBuzzerIp", "")
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             s.settimeout(0.2)
             s.connect(("8.8.8.8", 80))
             ip = s.getsockname()[0]
             s.close()
-            if ip and not ip.startswith("127."):
+            if ip and not ip.startswith("127.") and not ip.startswith("192.168.56."):
                 ips.append(ip)
         except Exception:
             pass
         try:
             for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
                 addr = info[4][0]
-                if addr and not addr.startswith("127.") and addr not in ips:
+                if addr and not addr.startswith("127.") and not addr.startswith("169.254.") and not addr.startswith("192.168.56.") and addr not in ips:
                     ips.append(addr)
         except Exception:
             pass
+        if pref and pref in ips:
+            ips = [pref] + [x for x in ips if x != pref]
         return ips
 
     def counts(self) -> dict:
@@ -123,7 +127,7 @@ class KinokvizAppContext:
 
     def save_settings(self, patch: dict) -> dict:
         with self.lock:
-            for k in ("repo", "branch", "subdir", "singleMonitorLayout", "projectorDisplay"):
+            for k in ("repo", "branch", "subdir", "singleMonitorLayout", "projectorDisplay", "preferredBuzzerIp"):
                 if k in patch and patch[k] is not None:
                     self.settings[k] = str(patch[k]).strip()
             if not self.settings["repo"]:
@@ -354,11 +358,15 @@ def make_handler(ctx: KinokvizAppContext):
 
             if pathname == "/api/network":
                 ips = ctx.get_lan_ips()
+                pref = ctx.settings.get("preferredBuzzerIp", "")
+                adapters = [{"name": "Сеть / Модем", "ip": ip, "isVirtual": False, "preferred": ip == pref, "url": f"http://{ip}:{ctx.port}/buzzer.html"} for ip in ips]
                 self._send_json(200, {
                     "ok": True,
                     "port": ctx.port,
+                    "preferredIp": pref,
                     "ips": ips,
-                    "buzzerUrls": [f"http://{ip}:{ctx.port}/buzzer.html" for ip in ips],
+                    "adapters": adapters,
+                    "buzzerUrls": [a["url"] for a in adapters],
                 })
                 return
 

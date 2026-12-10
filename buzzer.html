@@ -91,12 +91,20 @@
       function pickTeam(idx) {
         myTeamIdx = idx;
         sessionStorage.setItem("kvz_team", String(idx));
+        if (qs.has("team") && history.replaceState) {
+          qs.set("team", String(idx));
+          history.replaceState(null, "", location.pathname + "?" + qs.toString());
+        }
         render();
       }
 
       document.getElementById("btn-change-team").addEventListener("click", function () {
         myTeamIdx = null;
         sessionStorage.removeItem("kvz_team");
+        if (qs.has("team") && history.replaceState) {
+          qs.delete("team");
+          history.replaceState(null, "", location.pathname);
+        }
         render();
       });
 

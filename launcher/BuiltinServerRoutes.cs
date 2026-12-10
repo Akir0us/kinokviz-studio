@@ -98,30 +98,55 @@ namespace KinokvizLauncher
             }
             if (req.Path == "/api/network" && req.Method == "GET")
             {
-                List<object> ips = new List<object>();
-                List<object> urls = new List<object>();
+                string prefIp = JsonUtil.GetStr(Settings, "preferredBuzzerIp", "");
+                List<Dictionary<string, object>> rawAdapters = new List<Dictionary<string, object>>();
+                bool hasReal = false;
                 try
                 {
                     foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
                     {
                         if (ni.OperationalStatus != OperationalStatus.Up) continue;
                         if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                        string nLow = (ni.Name + " " + ni.Description).ToLowerInvariant();
+                        bool isVirt = nLow.Contains("virtualbox") || nLow.Contains("vmware") || nLow.Contains("wintun") || nLow.Contains("wireguard") || nLow.Contains("hyper-v") || nLow.Contains("vethernet");
                         foreach (UnicastIPAddressInformation ua in ni.GetIPProperties().UnicastAddresses)
                         {
                             if (ua.Address.AddressFamily == AddressFamily.InterNetwork)
                             {
                                 string sIp = ua.Address.ToString();
-                                if (!sIp.StartsWith("127.") && !sIp.StartsWith("169.254."))
-                                {
-                                    ips.Add(sIp);
-                                    urls.Add("http://" + sIp + ":" + _port + "/buzzer.html");
-                                }
+                                if (sIp.StartsWith("127.") || sIp.StartsWith("169.254.")) continue;
+                                if (sIp.StartsWith("192.168.56.")) isVirt = true;
+                                if (!isVirt) hasReal = true;
+                                int sc = isVirt ? -100 : 10;
+                                if (sIp == prefIp) sc += 500;
+                                if (nLow.Contains("wi-fi") || nLow.Contains("wlan") || nLow.Contains("беспровод") || nLow.Contains("rndis") || nLow.Contains("modem") || nLow.Contains("usb")) sc += 60;
+                                if (sIp == "192.168.137.1") sc += 40;
+                                if (sIp.StartsWith("192.168.")) sc += 20;
+                                rawAdapters.Add(new Dictionary<string, object> {
+                                    { "name", ni.Name }, { "ip", sIp }, { "isVirtual", isVirt },
+                                    { "preferred", sIp == prefIp }, { "url", "http://" + sIp + ":" + _port + "/buzzer.html" },
+                                    { "_score", sc }
+                                });
                             }
                         }
                     }
                 }
                 catch { }
-                SendJson(stream, 200, new Dictionary<string, object> { { "ok", true }, { "port", _port }, { "ips", ips }, { "buzzerUrls", urls } });
+                rawAdapters.Sort(delegate(Dictionary<string, object> a, Dictionary<string, object> b) {
+                    return Convert.ToInt32(b["_score"]).CompareTo(Convert.ToInt32(a["_score"]));
+                });
+                List<object> adapters = new List<object>();
+                List<object> ips = new List<object>();
+                List<object> urls = new List<object>();
+                foreach (Dictionary<string, object> item in rawAdapters)
+                {
+                    if (hasReal && Convert.ToBoolean(item["isVirtual"])) continue;
+                    item.Remove("_score");
+                    adapters.Add(item);
+                    ips.Add(item["ip"]);
+                    urls.Add(item["url"]);
+                }
+                SendJson(stream, 200, new Dictionary<string, object> { { "ok", true }, { "port", _port }, { "preferredIp", prefIp }, { "ips", ips }, { "adapters", adapters }, { "buzzerUrls", urls } });
                 return;
             }
             if (req.Path == "/api/buzz" && req.Method == "POST")

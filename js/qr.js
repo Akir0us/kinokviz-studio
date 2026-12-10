@@ -203,7 +203,7 @@
   function renderSvg(text, pxSize) {
     const mat = buildMatrix(text);
     const n = mat.length;
-    const quiet = 2;
+    const quiet = 3;
     const total = n + quiet * 2;
     const sz = pxSize || 220;
     let paths = "";

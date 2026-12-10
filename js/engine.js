@@ -65,6 +65,8 @@
       vfxEnabled: options.vfxEnabled !== false,
       audioTarget: options.audioTarget || "operator",
       curtainActive: Boolean(options.curtainActive),
+      showQrOverlay: Boolean(options.showQrOverlay),
+      qrBaseUrl: String(options.qrBaseUrl || ""),
       hostPeekAnswer: options.hostPeekAnswer !== false,
       customTimerSec: Number(options.customTimerSec) > 0 ? Number(options.customTimerSec) : 0,
       teams: makeTeams(teamCount, options.teams),

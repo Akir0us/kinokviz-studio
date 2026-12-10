@@ -60,6 +60,31 @@
     }
 
     document.getElementById("proj-curtain").classList.toggle("hidden", !state.curtainActive);
+    const qrOverlay = document.getElementById("proj-qr-overlay");
+    if (qrOverlay) {
+      const showQr = Boolean(state.showQrOverlay);
+      qrOverlay.classList.toggle("hidden", !showQr);
+      if (showQr) {
+        const baseUrl = state.qrBaseUrl || (location.origin + "/buzzer.html");
+        const qSub = document.getElementById("proj-qr-sub");
+        if (qSub) qSub.textContent = "Подключитесь к Wi-Fi модема и сканируйте QR своей команды • " + baseUrl.replace(/^https?:\/\//, "");
+        const qGrid = document.getElementById("proj-qr-grid");
+        if (qGrid) {
+          qGrid.innerHTML = "";
+          state.teams.forEach(function (t, idx) {
+            const url = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "team=" + idx;
+            const card = document.createElement("div");
+            card.className = "proj-qr-card";
+            card.style.setProperty("--team-col", t.color);
+            const qrSvg = window.KinokvizQR ? window.KinokvizQR.renderSvg(url, 170) : "";
+            card.innerHTML =
+              '<div class="proj-qr-title">' + escapeHtml(t.icon + " " + t.name) + "</div>" +
+              '<div class="team-qr-svg">' + qrSvg + "</div>";
+            qGrid.appendChild(card);
+          });
+        }
+      }
+    }
 
     document.querySelectorAll(".slide").forEach(function (sec) {
       sec.classList.toggle("active", sec.id === "slide-" + state.slide);
