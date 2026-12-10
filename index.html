@@ -65,6 +65,10 @@
         <div class="setup-card">
           <h2 class="setup-heading">1. Выберите программу и возраст</h2>
           <div class="pack-selector" id="pack-selector"></div>
+          <div style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span id="custom-pack-badge" style="font-size:0.78rem; color:var(--text-muted);">Стандартная сетка: 6 тем (30 вопросов)</span>
+            <button class="secondary-cta" id="btn-open-custom-topics" type="button" style="padding:5px 12px; font-size:0.78rem;">🎯 Своя подборка тем</button>
+          </div>
         </div>
 
         <!-- Выбор фирменного стиля (3 варианта NanoBanana) -->
@@ -73,23 +77,23 @@
           <div class="theme-selector" id="theme-selector">
             <button class="theme-card active" data-theme-pick="calm">
               <span class="theme-thumb thumb-calm"></span>
-              <span class="theme-name">🌙 Уютное Кино</span>
-              <span class="theme-desc">Спокойный детский (6+)</span>
+              <span class="theme-name">🌙 Мягкое Кино</span>
+              <span class="theme-desc">Уютный пастельный (6+)</span>
             </button>
             <button class="theme-card" data-theme-pick="studio">
               <span class="theme-thumb thumb-studio"></span>
-              <span class="theme-name">✨ Кинозал</span>
-              <span class="theme-desc">Кулисы и золотая плёнка</span>
+              <span class="theme-name">🎭 Премьера</span>
+              <span class="theme-desc">Бархат и золото (21+)</span>
             </button>
             <button class="theme-card" data-theme-pick="neon">
               <span class="theme-thumb thumb-neon"></span>
-              <span class="theme-name">⚡ Неон 35мм</span>
-              <span class="theme-desc">Фантастика и драйв (12+)</span>
+              <span class="theme-name">🎬 Афиша Драйв</span>
+              <span class="theme-desc">Стильный индиго-коралл (12+)</span>
             </button>
             <button class="theme-card" data-theme-pick="noir">
               <span class="theme-thumb thumb-noir"></span>
-              <span class="theme-name">🎩 Нуар & Ч/Б</span>
-              <span class="theme-desc">Классика и культ (21+/35+)</span>
+              <span class="theme-name">🎞️ Винтаж & VHS</span>
+              <span class="theme-desc">Латунь и классика (35+)</span>
             </button>
           </div>
         </div>
@@ -235,19 +239,33 @@
     <!-- СЛАЙД ФИНАЛЬНОГО СУПЕР-ВОПРОСА -->
     <section class="slide" id="slide-finale">
       <div class="finale-card">
-        <span class="slide-badge" id="finale-badge">🌟 ФИНАЛЬНЫЙ ДУБЛЬ (+500 БАЛЛОВ)</span>
-        <h2 class="finale-q" id="finale-q"></h2>
-        <div class="question-media-box hidden" id="finale-media-box"></div>
-        <div class="finale-answer-box hidden" id="finale-answer-box">
-          <div class="answer-label">ПРАВИЛЬНЫЙ ОТВЕТ:</div>
-          <div class="answer-value" id="finale-a"></div>
-          <div class="answer-fact" id="finale-fact"></div>
-          <div class="finale-award-title">Отметьте команды, ответившие верно (+500 баллов):</div>
-          <div class="finale-teams-row" id="finale-teams-row"></div>
+        <span class="slide-badge" id="finale-badge">🌟 СУПЕР-ИГРА (+500 БАЛЛОВ)</span>
+
+        <div class="finale-elim-box" id="finale-elim-box">
+          <h2 class="finale-elim-title">🎲 Выбросите лишние темы — последняя сыграет в финале!</h2>
+          <p class="slide-lead" style="margin-bottom:10px;">Команды по очереди вычёркивают по одной теме, которая не нравится:</p>
+          <div class="finale-elim-grid" id="finale-elim-grid"></div>
+          <div class="slide-footer" style="margin-top:10px;">
+            <button class="secondary-cta" id="btn-skip-finale-elim" type="button">⏭️ Открыть вопрос без отсева</button>
+            <button class="secondary-cta" data-goto="podium">🏆 К награждению ➔</button>
+          </div>
         </div>
-        <div class="slide-footer">
-          <button class="secondary-cta" id="btn-reveal-finale">👁️ Показать ответ финала</button>
-          <button class="primary-cta" data-goto="podium" id="btn-goto-podium">🏆 НАГРАЖДЕНИЕ ПОБЕДИТЕЛЕЙ ➔</button>
+
+        <div id="finale-question-wrap">
+          <h2 class="finale-q" id="finale-q"></h2>
+          <div class="question-media-box hidden" id="finale-media-box"></div>
+          <div class="finale-answer-box hidden" id="finale-answer-box">
+            <div class="answer-label">ПРАВИЛЬНЫЙ ОТВЕТ:</div>
+            <div class="answer-value" id="finale-a"></div>
+            <div class="answer-fact" id="finale-fact"></div>
+            <div class="finale-award-title">Отметьте команды, ответившие верно (+500 баллов):</div>
+            <div class="finale-teams-row" id="finale-teams-row"></div>
+          </div>
+          <div class="slide-footer">
+            <button class="secondary-cta" id="btn-reset-finale-elim" type="button">🎲 Выбрать тему заново</button>
+            <button class="secondary-cta" id="btn-reveal-finale">👁️ Показать ответ финала</button>
+            <button class="primary-cta" data-goto="podium" id="btn-goto-podium">🏆 НАГРАЖДЕНИЕ ПОБЕДИТЕЛЕЙ ➔</button>
+          </div>
         </div>
       </div>
     </section>
@@ -339,15 +357,26 @@
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО НАСТРОЙКИ КНОПОК (КЛАВИАТУРА + USB АРКАДНЫЕ КНОПКИ) -->
+  <!-- МОДАЛЬНОЕ ОКНО НАСТРОЙКИ КНОПОК (QR-ТЕЛЕФОНЫ WI-FI + КЛАВИАТУРА + USB) -->
   <div class="modal-backdrop hidden" id="buzzers-modal" role="dialog" aria-modal="true">
-    <div class="modal-film-card modal-compact">
+    <div class="modal-film-card modal-compact" style="max-width:860px;">
       <div class="modal-top">
-        <h3>🎛️ Привязка кнопок и проверка сигнала</h3>
+        <h3>🎛️ Кнопки команд: телефоны по Wi-Fi (QR, 0 ₽), клавиши и USB</h3>
         <button class="mini-btn" id="btn-close-buzzers">✕</button>
       </div>
-      <p class="buzzer-help">Работают клавиши ноутбука (по умолчанию <strong>1–8</strong>), беспроводные USB-кнопки и аркадные USB-энкодеры (Zero Delay Gamepad). Кликните «Назначить» и нажмите физическую кнопку команды — или управляйте мышкой без кнопок!</p>
-      <div class="buzzer-map-list" id="buzzer-map-list"></div>
+      <div style="display:grid; grid-template-columns: 1.25fr 0.9fr; gap:14px; align-items:start;">
+        <div>
+          <p class="buzzer-help">Работают клавиши ноутбука (<strong>1–8</strong>), беспроводные USB-кнопки/геймпады — или обычные <strong>телефоны детей через QR по Wi-Fi!</strong></p>
+          <div class="buzzer-map-list" id="buzzer-map-list"></div>
+        </div>
+        <div style="background:rgba(255,255,255,0.05); border:1px solid var(--border-col); border-radius:16px; padding:12px; text-align:center;">
+          <div style="font-weight:800; color:var(--accent); font-size:0.92rem; margin-bottom:6px;">📱 Подключить телефоны (0 ₽)</div>
+          <select id="buzzer-lan-select" style="width:100%; margin-bottom:8px; padding:4px 6px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid var(--border-col); font-size:0.78rem;"></select>
+          <div id="buzzer-qr-box" style="display:inline-block; background:#fff; padding:6px; border-radius:10px; min-width:168px; min-height:168px;"></div>
+          <div id="buzzer-lan-url" style="margin-top:6px; font-size:0.74rem; color:var(--accent-2); word-break:break-all; font-weight:700;"></div>
+          <div style="margin-top:5px; font-size:0.72rem; color:var(--text-muted); line-height:1.3;">1. Один Wi-Fi (или хот-спот ноута).<br/>2. Камера телефона → QR → выбирают команду!</div>
+        </div>
+      </div>
       <div class="modal-footer">
         <button class="secondary-cta" id="btn-reset-hotkeys">Сбросить на клавиши 1–8</button>
         <button class="primary-cta" id="btn-done-buzzers">Готово</button>
@@ -504,15 +533,31 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА КАСТОМНОГО ВЫБОРА ТЕМ (МИКС) -->
+  <div class="modal-backdrop hidden" id="custom-topics-modal">
+    <div class="modal-film-card" style="padding:18px 22px; max-width:980px;">
+      <div class="modal-head">
+        <h3>🎯 Своя подборка тем (выберите от 1 до 6 категорий из любой группы)</h3>
+        <button class="modal-close-btn" id="btn-close-custom-topics" type="button">✕</button>
+      </div>
+      <div class="custom-topics-grid" id="custom-topics-grid"></div>
+      <div class="modal-footer" style="margin-top:12px;">
+        <button class="secondary-cta" id="btn-reset-custom-topics" type="button">↺ Вернуть стандартный пакет</button>
+        <button class="primary-cta" id="btn-apply-custom-topics" type="button">✅ Применить выбранные темы (<span id="custom-topics-count">6</span>/6)</button>
+      </div>
+    </div>
+  </div>
+
   <div class="filmstrip-rail filmstrip-bottom" aria-hidden="true"></div>
 
-  <script src="js/questions.js?v=234"></script>
-  <script src="js/questions_adult.js?v=234"></script>
-  <script src="js/audio.js?v=234"></script>
-  <script src="js/vfx.js?v=234"></script>
-  <script src="js/sync.js?v=234"></script>
-  <script src="js/engine.js?v=234"></script>
-  <script src="js/media.js?v=234"></script>
-  <script src="js/app.js?v=234"></script>
+  <script src="js/questions.js?v=235"></script>
+  <script src="js/questions_adult.js?v=235"></script>
+  <script src="js/audio.js?v=235"></script>
+  <script src="js/vfx.js?v=235"></script>
+  <script src="js/sync.js?v=235"></script>
+  <script src="js/engine.js?v=235"></script>
+  <script src="js/media.js?v=235"></script>
+  <script src="js/qr.js?v=235"></script>
+  <script src="js/app.js?v=235"></script>
 </body>
 </html>

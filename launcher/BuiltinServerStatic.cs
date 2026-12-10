@@ -18,7 +18,12 @@ namespace KinokvizLauncher
             { ".jpg", "image/jpeg" },
             { ".jpeg", "image/jpeg" },
             { ".png", "image/png" },
-            { ".svg", "image/svg+xml" }
+            { ".svg", "image/svg+xml" },
+            { ".gif", "image/gif" },
+            { ".webp", "image/webp" },
+            { ".mp3", "audio/mpeg" },
+            { ".wav", "audio/wav" },
+            { ".ogg", "audio/ogg" }
         };
 
         private DoctorContext BuildDoctorContext()

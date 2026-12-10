@@ -87,7 +87,7 @@ namespace KinokvizLauncher
             {
                 try
                 {
-                    TcpListener l = new TcpListener(IPAddress.Loopback, p);
+                    TcpListener l = new TcpListener(IPAddress.Any, p);
                     l.Start();
                     _listener = l;
                     _port = p;

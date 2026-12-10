@@ -32,6 +32,9 @@ MIME_EXTRA = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".png": "image/png",
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
     ".ico": "image/x-icon",
     ".webp": "image/webp",
 }
@@ -84,6 +87,27 @@ class KinokvizAppContext:
     def read_version(self) -> str:
         meta = self._read_json(self.version_file, {})
         return str(meta.get("version") or "2.4.0")
+
+    def get_lan_ips(self) -> list[str]:
+        ips = []
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.settimeout(0.2)
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            s.close()
+            if ip and not ip.startswith("127."):
+                ips.append(ip)
+        except Exception:
+            pass
+        try:
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                addr = info[4][0]
+                if addr and not addr.startswith("127.") and addr not in ips:
+                    ips.append(addr)
+        except Exception:
+            pass
+        return ips
 
     def counts(self) -> dict:
         with self.lock:
@@ -328,6 +352,16 @@ def make_handler(ctx: KinokvizAppContext):
                 self._send_json(200, ctx.diagnose())
                 return
 
+            if pathname == "/api/network":
+                ips = ctx.get_lan_ips()
+                self._send_json(200, {
+                    "ok": True,
+                    "port": ctx.port,
+                    "ips": ips,
+                    "buzzerUrls": [f"http://{ip}:{ctx.port}/buzzer.html" for ip in ips],
+                })
+                return
+
             # Static files with .runtime / .git protection
             rel = "index.html" if pathname == "/" else pathname.lstrip("/")
             rel = rel.replace("\\", "/")
@@ -377,6 +411,31 @@ def make_handler(ctx: KinokvizAppContext):
                 self._send_json(200, {"ok": True, "seq": next_seq})
                 return
 
+            if pathname == "/api/buzz":
+                try:
+                    t_idx = int(body.get("teamIdx"))
+                except Exception:
+                    t_idx = -1
+                accepted = False
+                winner = None
+                next_seq = ctx.seq
+                with ctx.lock:
+                    st = ctx.state
+                    aq = st.get("activeQuestion") if isinstance(st, dict) else None
+                    teams = st.get("teams") if isinstance(st, dict) else None
+                    if isinstance(aq, dict) and not aq.get("revealed"):
+                        winner = aq.get("answeringTeamIdx")
+                        att = aq.get("attemptedTeams") or []
+                        if winner is None and isinstance(teams, list) and 0 <= t_idx < len(teams) and t_idx not in att:
+                            aq["answeringTeamIdx"] = t_idx
+                            accepted = True
+                            winner = t_idx
+                if accepted:
+                    ctx._write_json(ctx.state_file, ctx.state)
+                    next_seq = ctx.broadcast(sender=body.get("sender") or "phone", state=ctx.state, event={"type": "buzz", "teamIdx": t_idx})
+                self._send_json(200, {"ok": True, "accepted": accepted, "teamIdx": t_idx, "winnerTeamIdx": winner, "seq": next_seq})
+                return
+
             if pathname == "/api/settings":
                 self._send_json(200, {"ok": True, "settings": ctx.save_settings(body)})
                 return
@@ -413,7 +472,7 @@ def make_handler(ctx: KinokvizAppContext):
 
 def create_server(root_dir: Path, port: int = 8765, no_launch: bool = False):
     ctx = KinokvizAppContext(root_dir=root_dir, no_launch=no_launch)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), make_handler(ctx))
+    srv = http.server.ThreadingHTTPServer(("0.0.0.0", port), make_handler(ctx))
     srv.daemon_threads = True
     srv.allow_reuse_address = True
     ctx.port = srv.server_address[1]

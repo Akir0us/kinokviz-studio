@@ -124,6 +124,18 @@
     renderAll();
   }
 
+  function activePack() {
+    return ENG.getActivePack ? ENG.getActivePack(state, DATA) : DATA.packs[state.packId];
+  }
+
+  function questionMediaKey(aq) {
+    if (Array.isArray(state.customTopics) && state.customTopics[aq.catIdx]) {
+      const ref = state.customTopics[aq.catIdx];
+      return ref.packId + ":" + ref.catIdx + ":" + aq.qIdx;
+    }
+    return state.packId + ":" + aq.key;
+  }
+
   function renderTopbar() {
     const theme = state.theme || "calm";
     document.body.setAttribute("data-theme", theme);
@@ -131,7 +143,7 @@
       VFX.setTheme(theme);
       VFX.setEnabled(state.vfxEnabled !== false);
     }
-    const pack = DATA.packs[state.packId];
+    const pack = activePack();
     document.getElementById("topbar-pack-badge").textContent = pack ? pack.label : state.packId;
 
     document.querySelectorAll(".nav-pill[data-goto]").forEach(function (btn) {
@@ -230,7 +242,13 @@
       inputsRow.appendChild(chip);
     });
 
-    const curPack = DATA.packs[state.packId];
+    const curPack = activePack();
+    const cBadge = document.getElementById("custom-pack-badge");
+    if (cBadge) {
+      cBadge.textContent = Array.isArray(state.customTopics) && state.customTopics.length
+        ? "🎯 Своя сборка: " + state.customTopics.length + " тем"
+        : "Стандартная сетка: 6 тем (30 вопросов)";
+    }
     if (curPack) {
       const nextPoster = posterForState();
       document.getElementById("operator-poster-img").setAttribute("src", nextPoster);
@@ -318,7 +336,7 @@
       });
     });
 
-    const pack = DATA.packs[state.packId];
+    const pack = activePack();
     const grid = document.getElementById("board-grid");
     grid.innerHTML = "";
     pack.categories.forEach(function (cat, cIdx) {
@@ -369,22 +387,54 @@
   }
 
   function renderFinale() {
-    const pack = DATA.packs[state.packId];
-    const f = pack.finale;
+    const pool = ENG.getFinalePool ? ENG.getFinalePool(state, DATA) : [DATA.packs[state.packId].finale];
+    const fs = state.finaleState || {};
+    const elim = Array.isArray(fs.eliminated) ? fs.eliminated : [];
+    const aliveCount = pool.filter(function (_, i) { return !elim.includes(i); }).length;
+    const isElimStage = pool.length > 1 && fs.stage !== "question" && aliveCount > 1;
+
+    document.getElementById("finale-elim-box").classList.toggle("hidden", !isElimStage);
+    document.getElementById("finale-question-wrap").classList.toggle("hidden", isElimStage);
+
+    if (isElimStage) {
+      document.getElementById("finale-badge").textContent = "🎲 СУПЕР-ИГРА • ОТСЕВ ТЕМ (ОСТАЛОСЬ " + aliveCount + ")";
+      const grid = document.getElementById("finale-elim-grid");
+      grid.innerHTML = "";
+      pool.forEach(function (item, idx) {
+        const isOut = elim.includes(idx);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "finale-elim-card" + (isOut ? " eliminated" : "");
+        btn.textContent = (isOut ? "✕ " : "🎬 ") + item.title;
+        btn.disabled = isOut;
+        btn.addEventListener("click", function () {
+          if (ENG.eliminateFinaleTopic(state, DATA, idx)) {
+            playStudioSound("wrongRebound", null, true);
+            saveState();
+            renderFinale();
+          }
+        });
+        grid.appendChild(btn);
+      });
+      return;
+    }
+
+    const f = ENG.getActiveFinale ? ENG.getActiveFinale(state, DATA) : DATA.packs[state.packId].finale;
     document.getElementById("finale-badge").textContent = "🌟 " + f.title + " (+" + f.points + " БАЛЛОВ)";
     document.getElementById("finale-q").textContent = f.q;
     document.getElementById("finale-a").textContent = f.a;
     document.getElementById("finale-fact").textContent = "🎬 Кинофакт: " + f.fact;
 
-    const rev = Boolean(state.finaleState && state.finaleState.revealed);
+    const rev = Boolean(fs.revealed);
     if (MEDIA) MEDIA.renderMediaBox(document.getElementById("finale-media-box"), f, rev);
     document.getElementById("finale-answer-box").classList.toggle("hidden", !rev);
     document.getElementById("btn-reveal-finale").classList.toggle("hidden", rev);
+    document.getElementById("btn-reset-finale-elim").classList.toggle("hidden", pool.length <= 1);
 
     const row = document.getElementById("finale-teams-row");
     row.innerHTML = "";
     state.teams.forEach(function (t, idx) {
-      const awarded = Boolean(state.finaleState.awardedTeams[idx]);
+      const awarded = Boolean(fs.awardedTeams && fs.awardedTeams[idx]);
       const btn = document.createElement("button");
       btn.className = "team-buzz-btn" + (awarded ? " answering" : "");
       btn.style.setProperty("--team-col", t.color);
@@ -495,7 +545,7 @@
 
   function startQuestion(cIdx, qIdx) {
     if (!ENG.openQuestion(state, DATA, cIdx, qIdx)) return;
-    const pack = DATA.packs[state.packId];
+    const pack = activePack();
     const q = pack.categories[cIdx].questions[qIdx];
     playStudioSound("openCard", Boolean(q.bonus), true);
     const dur = Number(state.customTimerSec) > 0 ? Number(state.customTimerSec) : (pack.timerSeconds || 25);
@@ -522,7 +572,7 @@
       return;
     }
     modal.classList.remove("hidden");
-    const pack = DATA.packs[state.packId];
+    const pack = activePack();
     const cat = pack.categories[aq.catIdx];
     const q = cat.questions[aq.qIdx];
 
@@ -530,7 +580,7 @@
     document.getElementById("modal-pts-badge").textContent = q.points + " баллов";
     document.getElementById("modal-bonus-pill").classList.toggle("hidden", !q.bonus);
     document.getElementById("modal-question-text").textContent = q.q;
-    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("modal-media-box"), q, Boolean(aq.revealed), state.packId + ":" + aq.key);
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("modal-media-box"), q, Boolean(aq.revealed), questionMediaKey(aq));
 
     const buzzZone = document.getElementById("modal-buzzer-zone");
     const statusEl = document.getElementById("modal-buzzer-status");
@@ -632,6 +682,35 @@
         renderBuzzerModal();
       });
     });
+
+    const lanSel = document.getElementById("buzzer-lan-select");
+    const qrBox = document.getElementById("buzzer-qr-box");
+    const urlEl = document.getElementById("buzzer-lan-url");
+    function drawBuzzerQr(url) {
+      if (urlEl) urlEl.textContent = url || "Откройте по http://127.0.0.1:8765 для локальной сети";
+      if (qrBox && window.KinokvizQR && url) {
+        qrBox.innerHTML = window.KinokvizQR.renderSvg(url, 168);
+      }
+    }
+    if (lanSel && typeof fetch === "function" && /^https?:$/i.test(location.protocol)) {
+      fetch("/api/network", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (net) {
+          const urls = (net && net.buzzerUrls && net.buzzerUrls.length) ? net.buzzerUrls : [location.origin + "/buzzer.html"];
+          lanSel.innerHTML = "";
+          urls.forEach(function (u) {
+            const opt = document.createElement("option");
+            opt.value = u;
+            opt.textContent = u.replace(/^https?:\/\//, "");
+            lanSel.appendChild(opt);
+          });
+          lanSel.onchange = function () { drawBuzzerQr(lanSel.value); };
+          drawBuzzerQr(urls[0]);
+        })
+        .catch(function () { drawBuzzerQr(location.origin + "/buzzer.html"); });
+    } else {
+      drawBuzzerQr("Запустите КИНОКВИЗ.exe или сервер для Wi-Fi QR");
+    }
   }
 
   function pollGamepads() {
@@ -823,6 +902,84 @@
       playStudioSound("openCard", true, true);
       saveState();
       renderFinale();
+    });
+
+    document.getElementById("btn-skip-finale-elim").addEventListener("click", function () {
+      ENG.skipFinaleElimination(state, DATA, 0);
+      playStudioSound("openCard", true, true);
+      saveState();
+      renderFinale();
+    });
+
+    document.getElementById("btn-reset-finale-elim").addEventListener("click", function () {
+      ENG.resetFinaleElimination(state);
+      saveState();
+      renderFinale();
+    });
+
+    let draftCustomTopics = [];
+    function openCustomTopicsModal() {
+      const base = Array.isArray(state.customTopics) && state.customTopics.length
+        ? state.customTopics
+        : DATA.packs[state.packId].categories.map(function (_, idx) { return { packId: state.packId, catIdx: idx }; });
+      draftCustomTopics = base.map(function (x) { return { packId: x.packId, catIdx: x.catIdx }; });
+      renderCustomTopicsGrid();
+      document.getElementById("custom-topics-modal").classList.remove("hidden");
+    }
+    function renderCustomTopicsGrid() {
+      const grid = document.getElementById("custom-topics-grid");
+      grid.innerHTML = "";
+      ["6+", "12+", "21+", "35+"].forEach(function (pid) {
+        const p = DATA.packs[pid];
+        if (!p) return;
+        p.categories.forEach(function (c, ci) {
+          const isPicked = draftCustomTopics.some(function (x) { return x.packId === pid && x.catIdx === ci; });
+          const item = document.createElement("label");
+          item.className = "custom-topic-item" + (isPicked ? " checked" : "");
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = isPicked;
+          cb.addEventListener("change", function () {
+            if (cb.checked) {
+              if (draftCustomTopics.length >= 6) {
+                cb.checked = false;
+                alert("Максимум 6 тем за одну игру — сначала снимите галочку с лишней темы!");
+                return;
+              }
+              draftCustomTopics.push({ packId: pid, catIdx: ci });
+            } else {
+              draftCustomTopics = draftCustomTopics.filter(function (x) { return !(x.packId === pid && x.catIdx === ci); });
+            }
+            item.classList.toggle("checked", cb.checked);
+            document.getElementById("custom-topics-count").textContent = String(draftCustomTopics.length);
+          });
+          const sp = document.createElement("span");
+          sp.textContent = "[" + pid + "] " + c.icon + " " + c.title;
+          item.append(cb, sp);
+          grid.appendChild(item);
+        });
+      });
+      document.getElementById("custom-topics-count").textContent = String(draftCustomTopics.length);
+    }
+    document.getElementById("btn-open-custom-topics").addEventListener("click", openCustomTopicsModal);
+    document.getElementById("btn-close-custom-topics").addEventListener("click", function () {
+      document.getElementById("custom-topics-modal").classList.add("hidden");
+    });
+    document.getElementById("btn-reset-custom-topics").addEventListener("click", function () {
+      ENG.setCustomTopics(state, DATA, null);
+      document.getElementById("custom-topics-modal").classList.add("hidden");
+      saveState();
+      renderAll();
+    });
+    document.getElementById("btn-apply-custom-topics").addEventListener("click", function () {
+      if (!draftCustomTopics.length) {
+        alert("Выберите хотя бы 1 тему!");
+        return;
+      }
+      ENG.setCustomTopics(state, DATA, draftCustomTopics);
+      document.getElementById("custom-topics-modal").classList.add("hidden");
+      saveState();
+      renderAll();
     });
 
     document.getElementById("btn-new-game-podium").addEventListener("click", function () {
@@ -1250,8 +1407,17 @@
     SYNC.init("operator");
     SYNC.onConnection(updateScreen2Badge);
     SYNC.onState(function (remoteSt) {
+      const prevBuzz = state.activeQuestion ? state.activeQuestion.answeringTeamIdx : null;
       const clean = sanitizeLoadedState(remoteSt);
-      if (clean) { state = clean; renderAll(); }
+      if (clean) {
+        const nextBuzz = clean.activeQuestion ? clean.activeQuestion.answeringTeamIdx : null;
+        state = clean;
+        renderAll();
+        if (prevBuzz === null && nextBuzz !== null && state.teams[nextBuzz]) {
+          playStudioSound("teamBuzz", nextBuzz, false);
+          if (VFX) VFX.buzzWave(state.teams[nextBuzz].color);
+        }
+      }
     });
     if (!window.location.search && !window.location.hash) {
       SYNC.loadInitial(function () { return state; }).then(function (initSt) {

@@ -516,6 +516,80 @@ def make_thing_hand(out: Path) -> None:
     save_gif(out, frames, 65)
 
 
+def make_ironman_arc(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((18, 8, 14))
+        t = i / 18.0
+        pulse = int(abs(math.sin(t * math.pi * 2)) * 24)
+        # Crimson-gold Iron Man chest armor glow + Arc Reactor
+        d.polygon([(240, 110), (720, 110), (820, 320), (650, 500), (310, 500), (140, 320)], fill=(127, 29, 29), outline=(250, 204, 21), width=8)
+        d.ellipse([360 - pulse // 2, 160 - pulse // 2, 600 + pulse // 2, 400 + pulse // 2], fill=(56, 189, 248))
+        d.ellipse([395, 195, 565, 365], fill=(14, 165, 233), outline=(224, 242, 254), width=10)
+        d.polygon([(480, 222), (426, 322), (534, 322)], fill=(224, 242, 254))
+        for k in range(6):
+            ang = t * math.pi * 2 + k * math.pi / 3
+            sx = 480 + int(math.cos(ang) * (135 + pulse))
+            sy = 280 + int(math.sin(ang) * (135 + pulse))
+            d.ellipse([sx - 7, sy - 7, sx + 7, sy + 7], fill=(250, 204, 21))
+        frames.append(im)
+    save_gif(out, frames, 65)
+
+
+def make_squid_shapes(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((14, 10, 20))
+        t = i / 18.0
+        bob = int(math.sin(t * math.pi * 4) * 14)
+        pink = (244, 63, 94) if (i % 6 < 4) else (251, 113, 133)
+        d.rounded_rectangle([140, 120, 820, 420], radius=34, fill=(28, 22, 34), outline=pink, width=6)
+        d.ellipse([215, 195 + bob, 355, 335 + bob], outline=pink, width=16)
+        d.polygon([(480, 190 - bob), (400, 335 - bob), (560, 335 - bob)], outline=pink, width=16)
+        d.rectangle([605, 195 + bob, 745, 335 + bob], outline=pink, width=16)
+        frames.append(im)
+    save_gif(out, frames, 75)
+
+
+def make_dandadan_turbo(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((12, 10, 30))
+        t = i / 18.0
+        ux = 260 + int(math.sin(t * math.pi * 2) * 85)
+        d.polygon([(ux - 70, 145), (ux + 70, 145), (ux + 145, 440), (ux - 145, 440)], fill=(34, 197, 94))
+        d.ellipse([ux - 105, 90, ux + 105, 145], fill=(148, 163, 184), outline=(226, 232, 240), width=4)
+        d.ellipse([ux - 52, 65, ux + 52, 115], fill=(56, 189, 248))
+        # Turbo Granny Maneki-neko bouncing!
+        cy = 310 + int(abs(math.cos(t * math.pi * 4)) * 32)
+        d.ellipse([540, cy - 80, 740, cy + 120], fill=(248, 250, 252), outline=(239, 68, 68), width=8)
+        d.polygon([(565, cy - 55), (540, cy - 125), (610, cy - 80)], fill=(239, 68, 68))
+        d.polygon([(715, cy - 55), (740, cy - 125), (670, cy - 80)], fill=(239, 68, 68))
+        d.ellipse([590, cy - 18, 622, cy + 14], fill=(15, 23, 42))
+        d.ellipse([658, cy - 18, 690, cy + 14], fill=(15, 23, 42))
+        d.ellipse([616, cy + 32, 664, cy + 56], fill=(250, 204, 21))
+        frames.append(im)
+    save_gif(out, frames, 70)
+
+
+def make_anxiety_console(out: Path) -> None:
+    frames = []
+    for i in range(18):
+        im, d = new_frame((22, 14, 38))
+        t = i / 18.0
+        d.rounded_rectangle([180, 290, 780, 445], radius=34, fill=(51, 65, 85), outline=(148, 163, 184), width=5)
+        cols = [(250, 204, 21), (56, 189, 248), (239, 68, 68), (168, 85, 247), (34, 197, 94)]
+        for k, c in enumerate(cols):
+            by = 195 + int(math.sin(t * math.pi * 4 + k) * 14)
+            bx = 230 + k * 125
+            d.ellipse([bx - 42, by - 42, bx + 42, by + 42], fill=c, outline=(248, 250, 252), width=4)
+        # Orange Anxiety panic button flashing!
+        flash = (249, 115, 22) if (i % 4 < 2) else (254, 215, 170)
+        d.ellipse([430, 322, 530, 412], fill=flash, outline=(255, 237, 213), width=6)
+        frames.append(im)
+    save_gif(out, frames, 75)
+
+
 def generate_all_gifs(media_dir: Path) -> list[Path]:
     jobs = [
         ("gif_pixar_lamp.gif", make_pixar_lamp),
@@ -536,6 +610,10 @@ def generate_all_gifs(media_dir: Path) -> list[Path]:
         ("gif_greenscreen_magic.gif", make_greenscreen_magic),
         ("gif_mocap_suit.gif", make_mocap_suit),
         ("gif_thing_hand.gif", make_thing_hand),
+        ("gif_ironman_arc.gif", make_ironman_arc),
+        ("gif_squid_shapes.gif", make_squid_shapes),
+        ("gif_dandadan_turbo.gif", make_dandadan_turbo),
+        ("gif_anxiety_console.gif", make_anxiety_console),
     ]
     out_files = []
     for name, fn in jobs:

@@ -509,11 +509,12 @@ body.projector-screen.idle-cursor .proj-status-badge { opacity: 0; pointer-event
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 10px 10px;
-  border-radius: 18px;
-  background: rgba(6, 11, 24, 0.88);
-  border: 2px solid var(--border-col);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 26px var(--accent-glow);
+  padding: 10px 12px 12px;
+  border-radius: 20px;
+  background: rgba(12, 16, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(12px);
   max-width: 100%;
 }
 .media-stage-frame.media-revealed {
@@ -543,11 +544,11 @@ body.projector-screen .media-stage-img {
 
 .quote-stage-card {
   width: min(860px, 94%);
-  padding: clamp(12px, 2vh, 22px) clamp(16px, 2.5vw, 30px);
-  border-radius: 18px;
-  background: linear-gradient(145deg, rgba(16, 26, 54, 0.92), rgba(8, 13, 28, 0.96));
-  border: 2px solid var(--accent);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 26px var(--accent-glow);
+  padding: clamp(14px, 2.2vh, 24px) clamp(18px, 2.6vw, 32px);
+  border-radius: 20px;
+  background: var(--bg-card-strong);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
   text-align: center;
 }
 .quote-stage-text {
@@ -589,11 +590,11 @@ body.projector-screen #proj-question-text {
 
 .rebus-stage-card {
   width: min(860px, 94%);
-  padding: clamp(12px, 2vh, 22px) clamp(16px, 2.5vw, 30px);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(14, 24, 52, 0.94));
-  border: 2px solid var(--accent);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 24px var(--accent-glow);
+  padding: clamp(14px, 2.2vh, 24px) clamp(18px, 2.6vw, 32px);
+  border-radius: 20px;
+  background: var(--bg-card-strong);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
   text-align: center;
 }
 .rebus-emoji-row {
@@ -634,4 +635,58 @@ body.projector-screen #proj-question-text {
   border-radius: 8px;
   border: 1px solid rgba(251, 191, 36, 0.55);
   display: block;
+}
+
+.finale-elim-box { width: 100%; text-align: center; }
+.finale-elim-title { font-size: clamp(1.2rem, 2.3vw, 1.9rem); margin: 8px 0 4px; color: var(--text-main); }
+.finale-elim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.finale-elim-card {
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: var(--cell-bg);
+  border: 1px solid var(--border-col);
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 0.96rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.finale-elim-card:hover:not(.eliminated) {
+  border-color: var(--danger);
+  transform: translateY(-2px);
+}
+.finale-elim-card.eliminated {
+  opacity: 0.28;
+  text-decoration: line-through;
+  filter: grayscale(1);
+  cursor: default;
+}
+.custom-topics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+.custom-topic-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-col);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.custom-topic-item.checked {
+  border-color: var(--accent);
+  background: rgba(251, 191, 36, 0.14);
 }

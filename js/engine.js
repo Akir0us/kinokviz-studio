@@ -75,13 +75,100 @@
       warmupStepIdx: 0,
       warmupShownAuto: false,
       warmupSuggested: false,
-      finaleState: { revealed: false, awardedTeams: {} }
+      customTopics: null,
+      finaleState: { stage: "elim", eliminated: [], selectedIdx: null, revealed: false, awardedTeams: {} }
     };
+  }
+
+  function getActivePack(state, data) {
+    const base = data && data.packs && data.packs[state.packId];
+    if (!base) return null;
+    if (!Array.isArray(state.customTopics) || !state.customTopics.length) return base;
+    const cats = [];
+    state.customTopics.forEach(function (ref) {
+      const srcPack = data.packs[ref && ref.packId];
+      const srcCat = srcPack && srcPack.categories && srcPack.categories[ref.catIdx];
+      if (srcCat) cats.push(srcCat);
+    });
+    if (!cats.length) return base;
+    return Object.assign({}, base, {
+      label: "Своя сборка (" + cats.length + " тем)",
+      categories: cats
+    });
+  }
+
+  function setCustomTopics(state, data, topicRefs) {
+    const clean = [];
+    (topicRefs || []).forEach(function (ref) {
+      const p = data && data.packs && data.packs[ref && ref.packId];
+      if (p && p.categories && p.categories[ref.catIdx] && clean.length < 6) {
+        clean.push({ packId: ref.packId, catIdx: Number(ref.catIdx) });
+      }
+    });
+    state.customTopics = clean.length ? clean : null;
+    state.playedCells = {};
+    state.activeQuestion = null;
+    state.currentTurnTeamIdx = 0;
+    state.warmupStepIdx = 0;
+    state.warmupShownAuto = false;
+    state.warmupSuggested = false;
+    state.finaleState = { stage: "elim", eliminated: [], selectedIdx: null, revealed: false, awardedTeams: {} };
+    state.teams.forEach(function (t) { t.score = 0; });
+    return state;
+  }
+
+  function getFinalePool(state, data) {
+    const pack = data && data.packs && data.packs[state.packId];
+    if (!pack) return [];
+    if (Array.isArray(pack.finalePool) && pack.finalePool.length) return pack.finalePool;
+    return pack.finale ? [pack.finale] : [];
+  }
+
+  function getActiveFinale(state, data) {
+    const pool = getFinalePool(state, data);
+    if (!pool.length) return null;
+    const fs = state.finaleState || {};
+    if (typeof fs.selectedIdx === "number" && pool[fs.selectedIdx]) return pool[fs.selectedIdx];
+    const elim = Array.isArray(fs.eliminated) ? fs.eliminated : [];
+    const aliveIdx = pool.findIndex(function (_, i) { return !elim.includes(i); });
+    return pool[aliveIdx >= 0 ? aliveIdx : 0];
+  }
+
+  function eliminateFinaleTopic(state, data, idx) {
+    const pool = getFinalePool(state, data);
+    if (pool.length <= 1) return false;
+    if (!state.finaleState) state.finaleState = { stage: "elim", eliminated: [], selectedIdx: null, revealed: false, awardedTeams: {} };
+    if (!Array.isArray(state.finaleState.eliminated)) state.finaleState.eliminated = [];
+    if (idx < 0 || idx >= pool.length || state.finaleState.eliminated.includes(idx)) return false;
+    const alive = pool.map(function (_, i) { return i; }).filter(function (i) { return !state.finaleState.eliminated.includes(i); });
+    if (alive.length <= 1) return false;
+    state.finaleState.eliminated.push(idx);
+    const left = alive.filter(function (i) { return i !== idx; });
+    if (left.length === 1) {
+      state.finaleState.selectedIdx = left[0];
+      state.finaleState.stage = "question";
+    }
+    return true;
+  }
+
+  function skipFinaleElimination(state, data, idx) {
+    const pool = getFinalePool(state, data);
+    if (!state.finaleState) state.finaleState = { stage: "question", eliminated: [], selectedIdx: 0, revealed: false, awardedTeams: {} };
+    const chosen = (typeof idx === "number" && pool[idx]) ? idx : 0;
+    state.finaleState.selectedIdx = chosen;
+    state.finaleState.stage = "question";
+    return state;
+  }
+
+  function resetFinaleElimination(state) {
+    state.finaleState = { stage: "elim", eliminated: [], selectedIdx: null, revealed: false, awardedTeams: {} };
+    return state;
   }
 
   function selectPack(state, data, packId) {
     if (!data || !data.packs || !data.packs[packId]) return state;
     state.packId = packId;
+    state.customTopics = null;
     state.theme = DEFAULT_THEME_BY_PACK[packId] || "calm";
     state.themeCustomized = false;
     if (!state.signalModeCustomized) {
@@ -93,7 +180,7 @@
     state.warmupStepIdx = 0;
     state.warmupShownAuto = false;
     state.warmupSuggested = false;
-    state.finaleState = { revealed: false, awardedTeams: {} };
+    state.finaleState = { stage: "elim", eliminated: [], selectedIdx: null, revealed: false, awardedTeams: {} };
     state.teams.forEach(function (t) { t.score = 0; });
     return state;
   }
@@ -150,7 +237,7 @@
   }
 
   function getQuestionObj(state, data, catIdx, qIdx) {
-    const pack = data.packs[state.packId];
+    const pack = getActivePack(state, data);
     if (!pack || !pack.categories[catIdx]) return null;
     return pack.categories[catIdx].questions[qIdx] || null;
   }
@@ -265,7 +352,7 @@
   }
 
   function checkWarmupMilestone(state, data) {
-    const pack = data.packs[state.packId];
+    const pack = getActivePack(state, data);
     const total = pack.categories.reduce(function (s, c) { return s + c.questions.length; }, 0);
     const played = Object.keys(state.playedCells).length;
     if (!state.warmupShownAuto && played >= Math.floor(total / 2)) {
@@ -274,9 +361,9 @@
   }
 
   function toggleFinaleAward(state, data, teamIdx) {
-    const pack = data.packs[state.packId];
-    if (!pack || !pack.finale || !state.teams[teamIdx]) return state;
-    const pts = pack.finale.points || 500;
+    const f = getActiveFinale(state, data);
+    if (!f || !state.teams[teamIdx]) return state;
+    const pts = f.points || 500;
     if (state.finaleState.awardedTeams[teamIdx]) {
       state.teams[teamIdx].score -= pts;
       delete state.finaleState.awardedTeams[teamIdx];
@@ -297,6 +384,13 @@
     TEAM_PRESETS: TEAM_PRESETS,
     DEFAULT_THEME_BY_PACK: DEFAULT_THEME_BY_PACK,
     createInitialState: createInitialState,
+    getActivePack: getActivePack,
+    setCustomTopics: setCustomTopics,
+    getFinalePool: getFinalePool,
+    getActiveFinale: getActiveFinale,
+    eliminateFinaleTopic: eliminateFinaleTopic,
+    skipFinaleElimination: skipFinaleElimination,
+    resetFinaleElimination: resetFinaleElimination,
     selectPack: selectPack,
     setTheme: setTheme,
     setSignalMode: setSignalMode,

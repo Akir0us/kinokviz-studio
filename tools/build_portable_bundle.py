@@ -21,6 +21,7 @@ FILES = [
     "index.html",
     "projector.html",
     "doctor.html",
+    "buzzer.html",
     "server.js",
     "version.json",
 ]

@@ -77,7 +77,7 @@
     }
     lastSlide = state.slide;
 
-    const pack = DATA.packs[state.packId];
+    const pack = ENG.getActivePack ? ENG.getActivePack(state, DATA) : DATA.packs[state.packId];
 
     // Splash
     document.getElementById("proj-pack-ribbon").textContent = "🎞️ СВОЯ ИГРА • " + pack.label.toUpperCase() + " (" + pack.ageRange + ") 🎞️";
@@ -162,14 +162,34 @@
     document.getElementById("proj-warmup-text").textContent = wItem.text;
 
     // Finale
-    const f = pack.finale;
-    document.getElementById("proj-finale-badge").textContent = "🌟 " + f.title + " (+" + f.points + " БАЛЛОВ)";
-    document.getElementById("proj-finale-q").textContent = f.q;
-    const fRev = Boolean(state.finaleState && state.finaleState.revealed);
-    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-finale-media-box"), f, fRev);
-    document.getElementById("proj-finale-answer-box").classList.toggle("hidden", !fRev);
-    document.getElementById("proj-finale-a").textContent = fRev ? f.a : "";
-    document.getElementById("proj-finale-fact").textContent = fRev ? ("🎬 Кинофакт: " + f.fact) : "";
+    const pool = ENG.getFinalePool ? ENG.getFinalePool(state, DATA) : [pack.finale];
+    const fs = state.finaleState || {};
+    const elim = Array.isArray(fs.eliminated) ? fs.eliminated : [];
+    const aliveCount = pool.filter(function (_, i) { return !elim.includes(i); }).length;
+    const isElimStage = pool.length > 1 && fs.stage !== "question" && aliveCount > 1;
+    document.getElementById("proj-finale-elim-box").classList.toggle("hidden", !isElimStage);
+    document.getElementById("proj-finale-question-wrap").classList.toggle("hidden", isElimStage);
+    if (isElimStage) {
+      document.getElementById("proj-finale-badge").textContent = "🎲 СУПЕР-ИГРА • ОТСЕВ ТЕМ (ОСТАЛОСЬ " + aliveCount + ")";
+      const eGrid = document.getElementById("proj-finale-elim-grid");
+      eGrid.innerHTML = "";
+      pool.forEach(function (item, idx) {
+        const isOut = elim.includes(idx);
+        const card = document.createElement("div");
+        card.className = "finale-elim-card" + (isOut ? " eliminated" : "");
+        card.textContent = (isOut ? "✕ " : "🎬 ") + item.title;
+        eGrid.appendChild(card);
+      });
+    } else {
+      const f = ENG.getActiveFinale ? ENG.getActiveFinale(state, DATA) : pack.finale;
+      document.getElementById("proj-finale-badge").textContent = "🌟 " + f.title + " (+" + f.points + " БАЛЛОВ)";
+      document.getElementById("proj-finale-q").textContent = f.q;
+      const fRev = Boolean(fs.revealed);
+      if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-finale-media-box"), f, fRev);
+      document.getElementById("proj-finale-answer-box").classList.toggle("hidden", !fRev);
+      document.getElementById("proj-finale-a").textContent = fRev ? f.a : "";
+      document.getElementById("proj-finale-fact").textContent = fRev ? ("🎬 Кинофакт: " + f.fact) : "";
+    }
 
     // Podium
     const standings = ENG.getStandings(state);
@@ -215,7 +235,10 @@
     document.getElementById("proj-modal-pts").textContent = q.points + " баллов";
     document.getElementById("proj-modal-bonus").classList.toggle("hidden", !q.bonus);
     document.getElementById("proj-question-text").textContent = q.q;
-    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-media-box"), q, Boolean(aq.revealed), state.packId + ":" + aq.key);
+    const mKey = (Array.isArray(state.customTopics) && state.customTopics[aq.catIdx])
+      ? (state.customTopics[aq.catIdx].packId + ":" + state.customTopics[aq.catIdx].catIdx + ":" + aq.qIdx)
+      : (state.packId + ":" + aq.key);
+    if (MEDIA) MEDIA.renderMediaBox(document.getElementById("proj-media-box"), q, Boolean(aq.revealed), mKey);
 
     const ts = state.timerSnapshot || { left: 25, total: 25 };
     const tNum = document.getElementById("proj-timer-num");

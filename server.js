@@ -1,5 +1,6 @@
 const http = require("node:http");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const DATA = require("./js/questions_adult.js");
@@ -16,7 +17,12 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
-  ".svg": "image/svg+xml"
+  ".svg": "image/svg+xml",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg"
 };
 
 function readJsonSafe(filePath, fallback) {
@@ -138,6 +144,20 @@ function createKinokvizServer(options) {
     return seq;
   }
 
+  function getLanIps() {
+    const res = [];
+    const ifaces = os.networkInterfaces();
+    for (const name of Object.keys(ifaces)) {
+      for (const info of ifaces[name] || []) {
+        if (info && info.family === "IPv4" && !info.internal) {
+          res.push(info.address);
+        }
+      }
+    }
+    res.sort((a, b) => (a.startsWith("192.168.") ? -1 : 1) - (b.startsWith("192.168.") ? -1 : 1));
+    return res;
+  }
+
   function currentBaseUrl(server) {
     const addr = server.address();
     const p = addr && typeof addr === "object" ? addr.port : (opts.port || 8765);
@@ -198,6 +218,49 @@ function createKinokvizServer(options) {
         const body = await readBodyJson(req);
         const nextSeq = broadcast({ sender: body.sender, event: body.event || null });
         return sendJson(res, 200, { ok: true, seq: nextSeq });
+      }
+
+      if (pathname === "/api/network" && req.method === "GET") {
+        const addr = server.address();
+        const port = addr && typeof addr === "object" ? addr.port : (opts.port || 8765);
+        const ips = getLanIps();
+        return sendJson(res, 200, {
+          ok: true,
+          port,
+          ips,
+          buzzerUrls: ips.map((ip) => `http://${ip}:${port}/buzzer.html`)
+        });
+      }
+
+      if (pathname === "/api/buzz" && req.method === "POST") {
+        const body = await readBodyJson(req);
+        const teamIdx = Number(body && body.teamIdx);
+        const aq = gameState && gameState.activeQuestion;
+        const canBuzz = Boolean(
+          aq &&
+          !aq.revealed &&
+          aq.answeringTeamIdx === null &&
+          Number.isInteger(teamIdx) &&
+          teamIdx >= 0 &&
+          Array.isArray(gameState.teams) &&
+          teamIdx < gameState.teams.length &&
+          !(Array.isArray(aq.attemptedTeams) && aq.attemptedTeams.includes(teamIdx))
+        );
+        if (canBuzz) {
+          aq.answeringTeamIdx = teamIdx;
+          setState(gameState);
+          const nextSeq = broadcast({
+            sender: (body && body.sender) || "phone",
+            state: gameState,
+            event: { type: "buzz", teamIdx }
+          });
+          return sendJson(res, 200, { ok: true, accepted: true, teamIdx, seq: nextSeq });
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          accepted: false,
+          winnerTeamIdx: aq ? aq.answeringTeamIdx : null
+        });
       }
 
       if (pathname === "/api/settings") {
@@ -303,6 +366,7 @@ function createKinokvizServer(options) {
     close: () => new Promise((resolve) => {
       for (const c of clients) { try { c.res.end(); } catch (_) {} }
       clients.clear();
+      if (typeof server.closeAllConnections === "function") server.closeAllConnections();
       server.close(() => resolve());
     })
   };
@@ -360,7 +424,7 @@ async function startCli() {
     const bound = await new Promise((resolve) => {
       const onErr = () => resolve(false);
       inst.server.once("error", onErr);
-      inst.server.listen(p, "127.0.0.1", () => {
+      inst.server.listen(p, "0.0.0.0", () => {
         inst.server.removeListener("error", onErr);
         resolve(true);
       });

@@ -254,7 +254,7 @@ test("DOM-контракт Пульта (index.html + app.js), Проектор�
   for (const [ci, qi, expectedSrc] of [
     [2, 1, "assets/media/gif_thing_hand.gif"],
     [2, 3, "assets/media/img_imdb_stars.svg"],
-    [3, 1, "assets/media/img_inside_out_console.svg"]
+    [3, 1, "assets/media/gif_anxiety_console.gif"]
   ]) {
     const qObj = DATA.packs["12+"].categories[ci].questions[qi];
     assert.ok(qObj.media && qObj.media.src === expectedSrc, `В 12+ (${ci},${qi}) ожидалось ${expectedSrc}`);
@@ -772,7 +772,60 @@ test("Смена возраста автоматически переключа�
     assert.ok(health && health.json && health.json.ok, "kinokviz_mac_server.py должен отвечать на /api/health");
     const blocked = await httpJson(`http://127.0.0.1:${testPort}`, "/.runtime/settings.json");
     assert.equal(blocked.status, 403);
+    const macNet = await httpJson(`http://127.0.0.1:${testPort}`, "/api/network");
+    assert.equal(macNet.json.ok, true);
   } finally {
     try { pyProc.kill(); } catch (_) {}
+  }
+});
+
+test("Живые звуки Jaglizeum (MP3), кастом-подборка тем, Супер-игра с отсевом, QR-кнопки Wi-Fi и /api/buzz lockout", async () => {
+  for (const sfx of ["applause.mp3", "correct.mp3", "drumroll.mp3", "fanfare.mp3", "gong.mp3", "opencard.mp3", "timeup.mp3", "wrong.mp3"]) {
+    assert.equal(fs.existsSync(path.join(KINOKVIZ_ROOT, "assets", "sfx", sfx)), true, `Не найден звук ${sfx}`);
+  }
+  assert.equal(fs.existsSync(path.join(KINOKVIZ_ROOT, "buzzer.html")), true, "Должен существовать buzzer.html");
+
+  const qrApi = require(path.join(KINOKVIZ_ROOT, "js", "qr.js"));
+  const svg = qrApi.renderSvg("http://192.168.1.42:8765/buzzer.html", 180);
+  assert.ok(svg.startsWith("<svg") && svg.includes("<path"), "QR SVG должен строиться оффлайн");
+
+  const st = ENG.createInitialState(DATA, { packId: "6+", teamCount: 3 });
+  ENG.setCustomTopics(st, DATA, [{ packId: "6+", catIdx: 0 }, { packId: "12+", catIdx: 4 }]);
+  const cPack = ENG.getActivePack(st, DATA);
+  assert.equal(cPack.categories.length, 2, "Кастом-сборка должна оставлять выбранные категории");
+  assert.equal(ENG.openQuestion(st, DATA, 1, 2), true);
+
+  const pool = ENG.getFinalePool(st, DATA);
+  assert.equal(pool.length, 5, "Для Супер-игры должно быть 5 тем на отсев");
+  for (let i = 1; i < 5; i++) assert.equal(ENG.eliminateFinaleTopic(st, DATA, i), true);
+  assert.equal(st.finaleState.stage, "question", "После вычёркивания 4 лишних тем остаётся финал #0");
+  assert.equal(ENG.getActiveFinale(st, DATA).q, pool[0].q);
+
+  const tmpRt = fs.mkdtempSync(path.join(os.tmpdir(), "kvz-buzz-"));
+  const inst = createKinokvizServer({ rootDir: KINOKVIZ_ROOT, runtimeDir: tmpRt, noLaunch: true });
+  await new Promise((res) => inst.server.listen(0, "127.0.0.1", res));
+  const baseUrl = `http://127.0.0.1:${inst.server.address().port}`;
+  try {
+    const mp3Res = await fetch(baseUrl + "/assets/sfx/applause.mp3");
+    assert.equal(mp3Res.status, 200);
+    assert.ok((mp3Res.headers.get("content-type") || "").includes("audio/mpeg"));
+    await mp3Res.arrayBuffer();
+
+    const net = await httpJson(baseUrl, "/api/network");
+    assert.equal(net.json.ok, true);
+    assert.ok(Array.isArray(net.json.ips));
+
+    const bSt = ENG.createInitialState(DATA, { packId: "12+", teamCount: 3 });
+    ENG.openQuestion(bSt, DATA, 0, 0);
+    await httpJson(baseUrl, "/api/state", "POST", { sender: "test", state: bSt });
+
+    const [b1, b2] = await Promise.all([
+      httpJson(baseUrl, "/api/buzz", "POST", { teamIdx: 0, sender: "phone0" }),
+      httpJson(baseUrl, "/api/buzz", "POST", { teamIdx: 2, sender: "phone2" })
+    ]);
+    assert.equal(Number(b1.json.accepted) + Number(b2.json.accepted), 1, "Только один телефон должен захватить право ответа");
+  } finally {
+    await inst.close();
+    fs.rmSync(tmpRt, { recursive: true, force: true });
   }
 });

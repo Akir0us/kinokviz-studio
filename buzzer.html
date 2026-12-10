@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>КИНОКВИЗ — Кнопка команды</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #0d1524; color: #f8fafc;
+      touch-action: manipulation; user-select: none;
+    }
+    .wrap {
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 100%; padding: 16px; max-width: 520px; margin: 0 auto;
+    }
+    .top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; border-radius: 16px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+    }
+    .brand { font-weight: 800; font-size: 0.95rem; color: #f3c878; }
+    .chg-btn {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08); color: #fff; font-weight: 700; font-size: 0.8rem; cursor: pointer;
+    }
+    .team-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0;
+    }
+    .pick-card {
+      padding: 18px 12px; border-radius: 18px; border: 2px solid var(--tc, #f3c878);
+      background: rgba(255,255,255,0.08); color: #fff; font-weight: 800; font-size: 1rem;
+      display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .pick-icon { font-size: 2rem; }
+    .stage {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    }
+    .team-banner {
+      font-size: 1.35rem; font-weight: 900; text-align: center;
+      padding: 8px 18px; border-radius: 999px; background: rgba(255,255,255,0.09);
+      border: 1px solid var(--tc, #f3c878);
+    }
+    .big-buzzer {
+      width: min(74vw, 290px); height: min(74vw, 290px); border-radius: 50%;
+      border: 8px solid rgba(255,255,255,0.24);
+      background: radial-gradient(circle at 35% 30%, #fb7185, var(--tc, #e11d48) 70%, #881337 100%);
+      color: #fff; font-size: 1.45rem; font-weight: 900; letter-spacing: 0.04em;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.5), 0 0 0 10px rgba(255,255,255,0.05);
+      cursor: pointer; transition: transform 0.08s ease, opacity 0.2s ease, filter 0.2s ease;
+    }
+    .big-buzzer:active { transform: scale(0.93); }
+    .big-buzzer.locked { opacity: 0.45; filter: grayscale(0.65); }
+    .big-buzzer.winner {
+      background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 75%);
+      box-shadow: 0 0 42px rgba(34, 197, 94, 0.7);
+      opacity: 1; filter: none;
+    }
+    .status-box {
+      font-size: 1.1rem; font-weight: 800; text-align: center; padding: 12px 16px;
+      border-radius: 16px; background: rgba(255,255,255,0.07); width: 100%;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">🎬 КИНОКВИЗ • КНОПКА</div>
+      <button class="chg-btn" id="btn-change-team" type="button">Сменить команду</button>
+    </div>
+
+    <div id="picker-view" class="team-grid"></div>
+
+    <div id="buzzer-view" class="stage hidden">
+      <div class="team-banner" id="team-banner">Команда</div>
+      <button class="big-buzzer" id="big-buzzer-btn" type="button">ЖМИ!</button>
+      <div class="status-box" id="status-box">Подключение к студии...</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const qs = new URLSearchParams(location.search);
+      const clientId = "phone_" + Math.random().toString(36).slice(2, 8);
+      let myTeamIdx = qs.has("team") ? Number(qs.get("team")) : (sessionStorage.getItem("kvz_team") !== null ? Number(sessionStorage.getItem("kvz_team")) : null);
+      let curState = null;
+
+      function pickTeam(idx) {
+        myTeamIdx = idx;
+        sessionStorage.setItem("kvz_team", String(idx));
+        render();
+      }
+
+      document.getElementById("btn-change-team").addEventListener("click", function () {
+        myTeamIdx = null;
+        sessionStorage.removeItem("kvz_team");
+        render();
+      });
+
+      function sendBuzz() {
+        if (myTeamIdx === null || !curState || !curState.activeQuestion) return;
+        const aq = curState.activeQuestion;
+        if (aq.revealed || aq.answeringTeamIdx !== null) return;
+        if (Array.isArray(aq.attemptedTeams) && aq.attemptedTeams.includes(myTeamIdx)) return;
+
+        if (navigator.vibrate) try { navigator.vibrate(140); } catch (_) {}
+        fetch("/api/buzz", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ teamIdx: myTeamIdx, sender: clientId })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.accepted && navigator.vibrate) try { navigator.vibrate([80, 40, 120]); } catch (_) {}
+          })
+          .catch(function () {});
+      }
+
+      const bigBtn = document.getElementById("big-buzzer-btn");
+      bigBtn.addEventListener("pointerdown", function (ev) {
+        ev.preventDefault();
+        sendBuzz();
+      });
+
+      function render() {
+        const picker = document.getElementById("picker-view");
+        const buzzView = document.getElementById("buzzer-view");
+        const teams = (curState && curState.teams) || [];
+
+        if (myTeamIdx === null || !teams[myTeamIdx]) {
+          picker.classList.remove("hidden");
+          buzzView.classList.add("hidden");
+          picker.innerHTML = "";
+          teams.forEach(function (t, idx) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "pick-card";
+            btn.style.setProperty("--tc", t.color || "#f3c878");
+            btn.innerHTML = '<span class="pick-icon">' + (t.icon || "🎬") + '</span><span>' + (t.name || ("Команда " + (idx + 1))) + "</span>";
+            btn.addEventListener("click", function () { pickTeam(idx); });
+            picker.appendChild(btn);
+          });
+          return;
+        }
+
+        picker.classList.add("hidden");
+        buzzView.classList.remove("hidden");
+        const team = teams[myTeamIdx];
+        document.body.style.setProperty("--tc", team.color || "#e11d48");
+        document.getElementById("team-banner").textContent = (team.icon || "") + " " + team.name + " • " + (team.score || 0) + " б.";
+
+        const aq = curState && curState.activeQuestion;
+        const stEl = document.getElementById("status-box");
+        bigBtn.classList.remove("locked", "winner");
+
+        if (!aq) {
+          bigBtn.classList.add("locked");
+          bigBtn.textContent = "ЖДЁМ";
+          stEl.textContent = "⏳ Ведущий выбирает следующий вопрос...";
+          return;
+        }
+        if (aq.revealed) {
+          bigBtn.classList.add("locked");
+          bigBtn.textContent = "ГОТОВО";
+          stEl.textContent = "✅ Ответ показан на экране!";
+          return;
+        }
+        if (aq.answeringTeamIdx === myTeamIdx) {
+          bigBtn.classList.add("winner");
+          bigBtn.textContent = "ВЫ ПЕРВЫЕ!";
+          stEl.textContent = "🎤 ОТВЕЧАЕТЕ ВЫ!";
+          return;
+        }
+        if (aq.answeringTeamIdx !== null && teams[aq.answeringTeamIdx]) {
+          bigBtn.classList.add("locked");
+          bigBtn.textContent = "ЗАНЯТО";
+          stEl.textContent = "⚡ Отвечает: " + teams[aq.answeringTeamIdx].name;
+          return;
+        }
+        if (Array.isArray(aq.attemptedTeams) && aq.attemptedTeams.includes(myTeamIdx)) {
+          bigBtn.classList.add("locked");
+          bigBtn.textContent = "МИМО";
+          stEl.textContent = "🚫 Ход перешёл другим командам";
+          return;
+        }
+        bigBtn.textContent = "ЖМИ!";
+        stEl.textContent = "🟢 ВОПРОС ОТКРЫТ — ЖМИ ПЕРВЫМ!";
+      }
+
+      fetch("/api/state", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.state) { curState = d.state; render(); } })
+        .catch(function () {});
+
+      const es = new EventSource("/api/events?role=buzzer&sender=" + clientId);
+      es.onmessage = function (ev) {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.state) {
+            curState = msg.state;
+            render();
+          }
+        } catch (_) {}
+      };
+    })();
+  </script>
+</body>
+</html>

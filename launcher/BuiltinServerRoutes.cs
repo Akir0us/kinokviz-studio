@@ -1,7 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -91,6 +94,72 @@ namespace KinokvizLauncher
                 Dictionary<string, object> body = RequireJsonBody(req);
                 int nSeq = Broadcast(JsonUtil.GetStr(body, "sender", "server"), null, body.ContainsKey("event") ? body["event"] : null);
                 SendJson(stream, 200, new Dictionary<string, object> { { "ok", true }, { "seq", nSeq } });
+                return;
+            }
+            if (req.Path == "/api/network" && req.Method == "GET")
+            {
+                List<object> ips = new List<object>();
+                List<object> urls = new List<object>();
+                try
+                {
+                    foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                    {
+                        if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                        if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                        foreach (UnicastIPAddressInformation ua in ni.GetIPProperties().UnicastAddresses)
+                        {
+                            if (ua.Address.AddressFamily == AddressFamily.InterNetwork)
+                            {
+                                string sIp = ua.Address.ToString();
+                                if (!sIp.StartsWith("127.") && !sIp.StartsWith("169.254."))
+                                {
+                                    ips.Add(sIp);
+                                    urls.Add("http://" + sIp + ":" + _port + "/buzzer.html");
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+                SendJson(stream, 200, new Dictionary<string, object> { { "ok", true }, { "port", _port }, { "ips", ips }, { "buzzerUrls", urls } });
+                return;
+            }
+            if (req.Path == "/api/buzz" && req.Method == "POST")
+            {
+                Dictionary<string, object> body = RequireJsonBody(req);
+                int teamIdx = JsonUtil.GetInt(body, "teamIdx", -1);
+                bool accepted = false;
+                object winnerObj = null;
+                Dictionary<string, object> curSt = null;
+                lock (_lock)
+                {
+                    curSt = _gameState;
+                    Dictionary<string, object> aq = curSt != null && curSt.ContainsKey("activeQuestion") ? curSt["activeQuestion"] as Dictionary<string, object> : null;
+                    IList teams = curSt != null && curSt.ContainsKey("teams") ? curSt["teams"] as IList : null;
+                    if (aq != null && !JsonUtil.GetBool(aq, "revealed", false))
+                    {
+                        winnerObj = aq.ContainsKey("answeringTeamIdx") ? aq["answeringTeamIdx"] : null;
+                        bool hasWinner = winnerObj != null;
+                        bool attempted = false;
+                        IList attArr = aq.ContainsKey("attemptedTeams") ? aq["attemptedTeams"] as IList : null;
+                        if (attArr != null)
+                            foreach (object o in attArr) if (Convert.ToInt32(o) == teamIdx) attempted = true;
+                        if (!hasWinner && !attempted && teams != null && teamIdx >= 0 && teamIdx < teams.Count)
+                        {
+                            aq["answeringTeamIdx"] = teamIdx;
+                            accepted = true;
+                            winnerObj = teamIdx;
+                        }
+                    }
+                }
+                int nSeq = _seq;
+                if (accepted)
+                {
+                    SetState(curSt);
+                    Dictionary<string, object> ev = new Dictionary<string, object> { { "type", "buzz" }, { "teamIdx", teamIdx } };
+                    nSeq = Broadcast(JsonUtil.GetStr(body, "sender", "phone"), curSt, ev);
+                }
+                SendJson(stream, 200, new Dictionary<string, object> { { "ok", true }, { "accepted", accepted }, { "teamIdx", teamIdx }, { "winnerTeamIdx", winnerObj }, { "seq", nSeq } });
                 return;
             }
             if (req.Path == "/api/settings")
