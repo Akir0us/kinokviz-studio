@@ -104,12 +104,14 @@
 
     const pack = ENG.getActivePack ? ENG.getActivePack(state, DATA) : DATA.packs[state.packId];
 
-    // Splash
+    // Splash (чистая афиша на Слайде 1) + инфа по квизу на Слайде 2
     document.getElementById("proj-pack-ribbon").textContent = "🎞️ СВОЯ ИГРА • " + pack.label.toUpperCase() + " (" + pack.ageRange + ") 🎞️";
     document.getElementById("proj-pack-desc").textContent = pack.description;
     const posterImg = document.getElementById("proj-poster-img");
     const nextPoster = posterForState();
     if (posterImg.getAttribute("src") !== nextPoster) posterImg.setAttribute("src", nextPoster);
+    const noirCenter = document.getElementById("proj-noir-center");
+    if (noirCenter) noirCenter.classList.toggle("hidden", state.theme !== "noir");
 
     const teamsBox = document.getElementById("proj-teams-showcase");
     teamsBox.innerHTML = "";

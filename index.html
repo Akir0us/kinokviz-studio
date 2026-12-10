@@ -27,7 +27,7 @@
 
     <nav class="slide-nav" aria-label="Слайды">
       <button class="nav-pill active" data-goto="splash">1. Заставка</button>
-      <button class="nav-pill" data-goto="rules">2. Правила</button>
+      <button class="nav-pill" data-goto="rules">2. Инфа и правила</button>
       <button class="nav-pill" data-goto="teams">3. Команды</button>
       <button class="nav-pill" data-goto="luck">4. Старт!</button>
       <button class="nav-pill" data-goto="board">5. Табло</button>
@@ -108,16 +108,17 @@
           <span id="splash-poster-preview-label">🖼️ Заставка на весь экран</span>
         </button>
         <a class="secondary-cta" href="ПРОГРАММА_И_КНОПКИ.html" target="_blank" rel="noopener">📋 Программа и гид</a>
-        <button class="primary-cta pulse-cta" id="btn-splash-next">Далее: Правила игры ➔</button>
+        <button class="primary-cta pulse-cta" id="btn-splash-next">Далее: Инфа и правила ➔</button>
       </div>
     </section>
     <!-- СЛАЙД 2: ИНФОРМАЦИЯ И ПРАВИЛА -->
     <section class="slide" id="slide-rules">
       <div class="slide-body-scroll">
         <div class="slide-header">
-          <span class="slide-badge">ШАГ 2 • ПРАВИЛА И НАСТРОЙКИ</span>
+          <span class="slide-badge">ШАГ 2 • ИНФОРМАЦИЯ О КВИЗЕ И ПРАВИЛА</span>
+          <div class="hero-ribbon" id="rules-pack-ribbon" style="margin:6px auto 4px;">🎞️ СВОЯ ИГРА 🎞️</div>
           <h2 class="slide-title">ПРАВИЛА НАШЕЙ КИНОИГРЫ</h2>
-          <p class="slide-lead">Выберите число команд и формат ответа, затем переходите к выдаче QR-кнопок!</p>
+          <p class="slide-lead" id="rules-pack-desc">Выберите число команд и формат ответа, затем переходите к выдаче QR-кнопок!</p>
         </div>
 
         <div class="setup-card" style="max-width:1360px; margin:8px auto 12px; width:100%;">
@@ -338,13 +339,10 @@
   <!-- ПОЛНОЭКРАННАЯ АФИША-ЗАСТАВКА НА ПУЛЬТЕ (ДЛЯ ИГРЫ НА 1 ЭКРАНЕ) -->
   <div class="operator-poster-overlay hidden" id="operator-poster-overlay" role="dialog" aria-modal="true">
     <img id="operator-poster-img" class="proj-splash-poster-bg" src="assets/poster_calm_kids.jpg" alt="Заставка Киноквиза" />
-    <div class="proj-splash-scrim" aria-hidden="true"></div>
-    <div class="proj-splash-overlay">
-      <div class="hero-kicker">МАСТЕР-КЛАСС «СНИМИ КИНО» • ИНТЕРАКТИВНОЕ ШОУ</div>
-      <h1 class="hero-title proj-splash-title">КИНОКВИЗ</h1>
-      <div class="hero-ribbon" id="operator-poster-ribbon">🎞️ СВОЯ ИГРА 🎞️</div>
-      <div class="operator-poster-cta-wrap">
-        <button class="primary-cta pulse-cta" id="btn-close-poster-overlay" type="button">🎬 Ввести названия команд ➔</button>
+    <div class="proj-splash-overlay" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; max-width:none; padding:18px 28px; background:linear-gradient(180deg, rgba(4,8,20,0) 0%, rgba(4,8,20,0.88) 45%);">
+      <div class="hero-ribbon" id="operator-poster-ribbon" style="margin:0;">🎞️ СВОЯ ИГРА 🎞️</div>
+      <div class="operator-poster-cta-wrap" style="margin:0;">
+        <button class="primary-cta pulse-cta" id="btn-close-poster-overlay" type="button">🎬 Далее: инфа и команды ➔</button>
       </div>
     </div>
   </div>
@@ -598,14 +596,14 @@
 
   <div class="filmstrip-rail filmstrip-bottom" aria-hidden="true"></div>
 
-  <script src="js/questions.js?v=237"></script>
-  <script src="js/questions_adult.js?v=237"></script>
-  <script src="js/audio.js?v=237"></script>
-  <script src="js/vfx.js?v=237"></script>
-  <script src="js/sync.js?v=237"></script>
-  <script src="js/engine.js?v=237"></script>
-  <script src="js/media.js?v=237"></script>
-  <script src="js/qr.js?v=237"></script>
-  <script src="js/app.js?v=237"></script>
+  <script src="js/questions.js?v=238"></script>
+  <script src="js/questions_adult.js?v=238"></script>
+  <script src="js/audio.js?v=238"></script>
+  <script src="js/vfx.js?v=238"></script>
+  <script src="js/sync.js?v=238"></script>
+  <script src="js/engine.js?v=238"></script>
+  <script src="js/media.js?v=238"></script>
+  <script src="js/qr.js?v=238"></script>
+  <script src="js/app.js?v=238"></script>
 </body>
 </html>

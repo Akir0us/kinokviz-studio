@@ -222,6 +222,13 @@
   }
 
   function renderRules() {
+    const curPack = ENG.getActivePack ? ENG.getActivePack(state, DATA) : DATA.packs[state.packId];
+    if (curPack) {
+      const rRibbon = document.getElementById("rules-pack-ribbon");
+      const rDesc = document.getElementById("rules-pack-desc");
+      if (rRibbon) rRibbon.textContent = "🎞️ СВОЯ ИГРА • " + curPack.label.toUpperCase() + " (" + curPack.ageRange + ") 🎞️";
+      if (rDesc) rDesc.textContent = curPack.description;
+    }
     const countBar = document.getElementById("team-count-bar");
     if (countBar) {
       countBar.innerHTML = "";

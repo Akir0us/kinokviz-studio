@@ -263,7 +263,11 @@ test("DOM-контракт Пульта (index.html + app.js), Проектор�
   const rulesSection = pHtml.match(/<section[^>]*id="slide-rules"[\s\S]*?<\/section>/);
   assert.ok(splashSection && rulesSection, "В projector.html должны быть #slide-splash и #slide-rules");
   assert.equal(splashSection[0].includes(`id="proj-teams-showcase"`), false, "На полноэкранной заставке #slide-splash не должно быть #proj-teams-showcase");
+  assert.equal(splashSection[0].includes(`id="proj-pack-ribbon"`), false, "На первой заставке #slide-splash не должно быть инфы #proj-pack-ribbon");
+  assert.equal(splashSection[0].includes(`id="proj-pack-desc"`), false, "На первой заставке #slide-splash не должно быть описания #proj-pack-desc");
   assert.equal(rulesSection[0].includes(`id="proj-teams-showcase"`), true, "В #slide-rules должен присутствовать #proj-teams-showcase");
+  assert.equal(rulesSection[0].includes(`id="proj-pack-ribbon"`), true, "На втором слайде #slide-rules должна быть инфа #proj-pack-ribbon");
+  assert.equal(rulesSection[0].includes(`id="proj-pack-desc"`), true, "На втором слайде #slide-rules должно быть описание #proj-pack-desc");
 
   const dHtml = fs.readFileSync(path.join(KINOKVIZ_ROOT, "doctor.html"), "utf8");
   for (const id of ["healCode", "repoInput", "out"]) {
