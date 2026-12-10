@@ -24,7 +24,7 @@ namespace KinokvizLauncher
             bool forceBuiltin = HasFlag(args, "--force-builtin");
             bool serveBuiltin = HasFlag(args, "--serve-builtin");
             string mode = HasFlag(args, "--doctor") ? "doctor" : (HasFlag(args, "--projector") ? "projector" : "dual");
-            int basePort = ReadPortArg(args, 8765);
+            int basePort = ReadPortArg(args, 8790);
 
             string installDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
             EnsureRealMediaPack(installDir);

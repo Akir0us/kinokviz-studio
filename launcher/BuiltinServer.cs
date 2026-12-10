@@ -83,13 +83,30 @@ namespace KinokvizLauncher
                 JsonUtil.WriteJson(_settingsFile, _settings);
         }
 
+        private static bool IsLoopbackPortBusy(int port)
+        {
+            try
+            {
+                using (TcpClient c = new TcpClient())
+                {
+                    IAsyncResult ar = c.BeginConnect(IPAddress.Loopback, port, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(70)) return false;
+                    c.EndConnect(ar);
+                    return true;
+                }
+            }
+            catch { return false; }
+        }
+
         public bool TryStart(int basePort, out int boundPort)
         {
             for (int p = basePort; p <= basePort + 15; p++)
             {
+                if (IsLoopbackPortBusy(p)) continue;
                 try
                 {
                     TcpListener l = new TcpListener(IPAddress.Any, p);
+                    l.ExclusiveAddressUse = true;
                     l.Start();
                     _listener = l;
                     _port = p;

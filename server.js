@@ -1,4 +1,5 @@
 const http = require("node:http");
+const net = require("node:net");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -463,21 +464,58 @@ function postLocalLaunch(port, mode) {
   });
 }
 
+function isLoopbackBusy(port) {
+  return new Promise((resolve) => {
+    const sock = net.createConnection({ host: "127.0.0.1", port });
+    let settled = false;
+    const done = (busy) => {
+      if (settled) return;
+      settled = true;
+      try { sock.destroy(); } catch (_) {}
+      resolve(busy);
+    };
+    sock.setTimeout(90);
+    sock.once("connect", () => done(true));
+    sock.once("timeout", () => done(false));
+    sock.once("error", () => done(false));
+  });
+}
+
+function probeSelfPid(port) {
+  return new Promise((resolve) => {
+    const req = http.get(`http://127.0.0.1:${port}/api/health`, { timeout: 600 }, (res) => {
+      let raw = "";
+      res.on("data", (c) => { raw += c; });
+      res.on("end", () => {
+        try {
+          const j = JSON.parse(raw);
+          resolve(Boolean(j && j.ok && j.pid === process.pid));
+        } catch (_) { resolve(false); }
+      });
+    });
+    req.on("error", () => resolve(false));
+    req.on("timeout", () => { req.destroy(); resolve(false); });
+  });
+}
+
 async function startCli() {
   const args = process.argv.slice(2);
   const portIdx = args.indexOf("--port");
-  const basePort = portIdx !== -1 && Number(args[portIdx + 1]) ? Number(args[portIdx + 1]) : 8765;
+  const basePort = portIdx !== -1 && Number(args[portIdx + 1]) ? Number(args[portIdx + 1]) : 8790;
   const noBrowser = args.includes("--no-browser");
   const mode = args.includes("--doctor") ? "doctor" : (args.includes("--projector") ? "projector" : "dual");
 
-  if (await probeExistingServer(basePort)) {
-    if (!noBrowser) await postLocalLaunch(basePort, mode);
-    console.log(`KINOKVIZ server already active at http://127.0.0.1:${basePort}`);
-    return;
+  for (let probeP = basePort; probeP <= basePort + 5; probeP++) {
+    if (await probeExistingServer(probeP)) {
+      if (!noBrowser) await postLocalLaunch(probeP, mode);
+      console.log(`KINOKVIZ server already active at http://127.0.0.1:${probeP}`);
+      return;
+    }
   }
 
   const inst = createKinokvizServer({ rootDir: __dirname });
   for (let p = basePort; p <= basePort + 15; p++) {
+    if (await isLoopbackBusy(p)) continue;
     const bound = await new Promise((resolve) => {
       const onErr = () => resolve(false);
       inst.server.once("error", onErr);
@@ -486,20 +524,23 @@ async function startCli() {
         resolve(true);
       });
     });
-    if (bound) {
-      const url = `http://127.0.0.1:${p}`;
-      console.log(`KINOKVIZ Studio server listening on ${url}`);
-      if (!noBrowser) {
-        screens.launchBrowserWindows({
-          baseUrl: url,
-          mode,
-          layout: inst.getSettings().singleMonitorLayout || "split",
-          projectorDisplay: inst.getSettings().projectorDisplay || "",
-          runtimeDir: path.join(__dirname, ".runtime")
-        });
-      }
-      return;
+    if (!bound) continue;
+    if (!(await probeSelfPid(p))) {
+      try { inst.server.close(); } catch (_) {}
+      continue;
     }
+    const url = `http://127.0.0.1:${p}`;
+    console.log(`KINOKVIZ Studio server listening on ${url}`);
+    if (!noBrowser) {
+      screens.launchBrowserWindows({
+        baseUrl: url,
+        mode,
+        layout: inst.getSettings().singleMonitorLayout || "split",
+        projectorDisplay: inst.getSettings().projectorDisplay || "",
+        runtimeDir: path.join(__dirname, ".runtime")
+      });
+    }
+    return;
   }
   process.exitCode = 1;
 }
